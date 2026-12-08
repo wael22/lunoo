@@ -1,0 +1,486 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUNOO - Reading Support</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fredoka+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <nav id="navigation-principale" dir="ltr">
+        <div class="logo">LUNOO</div>
+        <ul class="liens-menu">
+            <li><a onclick="window.naviguerVers('vue-accueil')">Home</a></li>
+            <li><a onclick="window.naviguerVers('vue-parent')">Assessment</a></li>
+            <li style="display:none;"><a onclick="window.naviguerVers('vue-lecture-active')">Reading</a></li>
+            <li><a onclick="document.getElementById('admin-modal').style.display='flex'" style="cursor: pointer;">Login</a></li>
+            <li><a onclick="document.getElementById('signup-modal').style.display='flex'" style="background: var(--green-primary); color: white; padding: 8px 15px; border-radius: 8px; cursor: pointer;">Sign Up</a></li>
+        </ul>
+    </nav>
+
+    <div id="vue-accueil" class="ecran-app active" dir="ltr" style="padding: 0; max-width: 100%;">
+        <div class="hero-section">
+            <div class="hero-text">
+                <h1>Reading Support That<br>Adapts to Your Child</h1>
+                <p><span class="highlight-red">AI-powered</span> tools for children with reading differences</p>
+                <button class="btn-start" onclick="window.naviguerVers('vue-parent')">Start free</button>
+            </div>
+            <div class="hero-img">
+                <img src="https://dummyimage.com/600x500/fffbf0/89a47b.png&text=Image+Famille+Ici" alt="Family reading">
+            </div>
+        </div>
+
+        <div class="lunoo-for-section">
+            <h2 class="section-title">LUNOO for</h2>
+            <p class="section-desc">"Lunoo is here to support children using AI, enabling parents and teachers to better track and support each child's progress."</p>
+            <div class="cards-grid">
+                <div class="lunoo-card" onclick="window.naviguerVers('vue-parent')" style="cursor: pointer;">
+                    <div class="card-icon">👩‍👧‍👦</div>
+                    <h3>Parent</h3>
+                    <p>"Become an active part of your child's learning journey. Follow their reading progress, tailor the learning experience to their needs, and easily share detailed reports with teachers."</p>
+                </div>
+                <div class="lunoo-card" onclick="window.naviguerVers('vue-enfant')" style="cursor: pointer;">
+                    <div class="card-icon">👧 👦</div>
+                    <h3>Children</h3>
+                    <p>"Begin an engaging reading journey through interactive exercises, enriched audio and visual learning, and a positive motivation system that celebrates progress and encourages continuous improvement."</p>
+                </div>
+                <div class="lunoo-card" onclick="window.naviguerVers('vue-professeur')" style="cursor: pointer;">
+                    <div class="card-icon">👩‍🏫 👩‍🏫</div>
+                    <h3>Teachers</h3>
+                    <p>"Smart classroom management for reading. Track every student's progress, adapt tools to different levels, and stay connected with parents through clear, automated reports."</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="how-it-works-section">
+            <h2>How it work</h2>
+            <div class="timeline-container">
+                <svg class="timeline-curve" viewBox="0 0 1000 200" preserveAspectRatio="none">
+                    <path d="M50,100 Q250,200 500,100 T950,100" fill="none" stroke="#7a7a7a" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+                <div class="timeline-steps">
+                    <div class="step step-down">
+                        <img src="https://dummyimage.com/150x200/fffbf0/89a47b.png&text=Enfant+A" class="step-img" alt="Step A">
+                        <div class="dot"></div>
+                        <h4>Assessment</h4>
+                        <p>Short, adaptive questions<br>to assess for your child's<br>condition.</p>
+                    </div>
+                    <div class="step step-up">
+                        <img src="https://dummyimage.com/150x200/fffbf0/89a47b.png&text=Enfant+B" class="step-img" alt="Step B">
+                        <div class="dot"></div>
+                        <h4>Practice Sessions</h4>
+                        <p>Short, adaptive questions<br>to assess for your child's<br>condition.</p>
+                    </div>
+                    <div class="step step-down">
+                        <img src="https://dummyimage.com/150x200/fffbf0/89a47b.png&text=Enfant+C" class="step-img" alt="Step C">
+                        <div class="dot"></div>
+                        <h4>Progress Tracking</h4>
+                        <p>View and share detailed reports.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-landscape">
+            <div class="landscape-text">
+                <h4>Designed for families, optional teacher sharing</h4>
+                <h4>Not a diagnostic tool</h4>
+            </div>
+        </div>
+
+        <footer class="main-footer">
+            <a href="#">Privacy Policy</a>
+            <a href="#">Terms of Service</a>
+            <a href="#">Contact Us</a>
+        </footer>
+    </div>
+
+    <div id="vue-parent" class="ecran-app" dir="ltr" style="text-align: center; padding-top: 100px;">
+        <h1>Welcome Parents 👋</h1>
+        <p style="color: #555; font-size: 18px;">Track your child's reading journey and adjust their settings.</p>
+        <button class="action-button" onclick="window.naviguerVers('vue-lecture-active'); document.getElementById('app-interface').style.display='flex'; window.startGame('Enfant');" style="background: var(--green-primary); color: white; border:none; padding:20px 40px; font-size:20px; border-radius:12px; cursor:pointer; font-weight:bold; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-top: 30px;">
+            ▶️ Start New Reading Session
+        </button>
+    </div>
+
+    <div id="vue-enfant" class="ecran-app" dir="ltr" style="text-align: center; padding-top: 100px;">
+        <h1 style="font-family: 'Fredoka One', cursive; color: var(--gold); font-size: 50px;">Hello Kids! 🎈</h1>
+        <p style="font-size: 22px; color: #333;">Ready for a magical reading adventure?</p>
+        <img src="https://dummyimage.com/200x200/fffbf0/89a47b.png&text=Mascotte+Ici" alt="Mascotte" style="margin: 30px 0; border-radius: 50%;">
+        <br>
+        <button class="action-button" onclick="window.naviguerVers('vue-lecture-active'); document.getElementById('app-interface').style.display='flex'; window.startGame('Enfant');" style="background: linear-gradient(45deg, #fdcb6e, #e17055); color: white; border:none; padding:20px 50px; font-size:24px; border-radius:50px; cursor:pointer; font-weight:bold; box-shadow: 0 8px 15px rgba(225, 112, 85, 0.4);">
+            🚀 Play & Read
+        </button>
+    </div>
+
+    <div id="vue-professeur" class="ecran-app" dir="ltr" style="text-align: center; padding-top: 100px;">
+        <h1 style="color: var(--accent);">Teacher Portal 🍎</h1>
+        <p style="color: #555; font-size: 18px; max-width: 600px; margin: 0 auto 40px auto;">
+            Manage your classroom, track student progress with AI heatmaps, and create custom lessons.
+        </p>
+        <button class="action-button" onclick="document.getElementById('admin-modal').style.display='flex'" style="background: var(--accent); color: white; border:none; padding:20px 40px; font-size:20px; border-radius:12px; cursor:pointer; font-weight:bold; box-shadow: 0 4px 10px rgba(108, 92, 231, 0.3);">
+            🔐 Login to Dashboard
+        </button>
+    </div>
+
+    <div id="vue-lecture-active" class="ecran-app">
+        <div id="home-screen" style="display:none !important; position:absolute; opacity:0; pointer-events:none;">
+            <input type="text" id="input-name" class="login-input" value="Enfant">
+            <input type="password" id="input-pass" class="login-input" value="1234">
+            <div id="login-msg"></div>
+            <input id="input-student-name" class="id-input">
+            <input id="input-matricule" class="id-input">
+        </div>
+
+        <div id="focus-line" style="display:none; position:fixed; pointer-events:none; z-index:9000; background:rgba(253, 203, 110, 0.4); border-top:2px solid #fdcb6e; border-bottom:2px solid #fdcb6e;"></div>
+        <div id="alerte-distance" style="display:none;">📏 Recule un peu !<br><span style="font-size:0.6em">Tes yeux sont trop près.</span></div>
+        <div id="alerte-fatigue" style="display:none;">😴 Un petit bâillement ? Faisons une pause !</div>
+        <div id="smart-slow-badge" style="display:none;">🐢 Mode Ralenti (Concentration)</div>
+        <div class="stars"></div>
+        <div id="combo-badge" style="display: none; position: fixed; bottom: 20px; right: 20px; z-index:9000;">🔥 COMBO X<span id="combo-val">1</span></div>
+
+        <div id="app-interface" style="display:none; position: relative;">
+            <button id="btn-exit-immersive" onclick="window.toggleImmersive()" style="display:none;"> ❌ </button>
+
+            <div class="hud-display" style="position: fixed !important; top: 20px !important; left: 20px !important; z-index: 8000 !important; display:flex; align-items:center; gap:15px; background:rgba(255,255,255,0.9); padding:10px 20px; border-radius:20px; box-shadow:0 5px 15px rgba(0,0,0,0.1); flex-direction: row-reverse;">
+                <button class="btn-round" onclick="window.stopAudio(true); window.naviguerVers('vue-parent');" style="width:40px; height:40px; font-size:18px; margin:0; cursor:pointer; border:none; background:#f0f0f0; border-radius:50%;">🏠</button>
+                <div style="display:flex; align-items:center; gap:5px; border-left:1px solid #ccc; padding-left:10px;" id="hud-ia-box">
+                    <span class="status-dot" id="cam-status"></span> <span id="hud-ia-text">IA</span>
+                </div>
+                <div style="color:var(--success); font-weight:bold;">😉 <span id="kpi-blinks">0</span></div>
+                <div style="color:var(--error); font-weight:bold;">⚠️ <span id="kpi-distraction">0</span></div>
+            </div>
+
+            <div class="draggable-panel toolbar" id="left-menu">
+                <div class="drag-handle"></div>
+                <select id="choix-lecon" onchange="window.changerLecon()" style="width:100%; margin-bottom:10px; padding:8px; border-radius:12px; border:1px solid #ddd; background:white; color:black; font-size:13px;"><option>Chargement...</option></select>
+                <button onclick="document.getElementById('fabrique-modal').style.display='flex'" style="background: linear-gradient(45deg, #a29bfe, #6c5ce7); color:white; width: 100%; padding: 10px; border: none; border-radius: 12px; margin-bottom: 15px; font-weight: bold; font-size: 14px; cursor: pointer;"> ✨ Créer </button>
+
+                <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
+                    <button class="btn-round" onclick="window.toggleLanguage()" id="btn-lang" style="background:#e84393; color:white;">AR</button>
+                    <button class="btn-round" onclick="window.toggleImmersive()">🖥️</button>
+                    <button class="btn-round" onclick="window.toggleTunnel()" id="btn-tunnel">🔦</button>
+                    <button class="btn-round" onclick="window.toggleColors()" id="btn-colors">🌈</button>
+                    <button class="btn-round" onclick="window.cycleTheme()">🌗</button>
+                    <button class="btn-round" onclick="window.toggleFont()">🅰️</button>
+                    <button class="btn-round" onclick="window.toggleCam()" id="btn-cam">👁️</button>
+                    <button class="btn-round" onclick="window.toggleFocusLine()" id="btn-focus">📏</button>
+                    <button class="btn-round" onclick="window.toggleSyllabic()" id="btn-syllabic">✂️</button>
+                    <button class="btn-round" onclick="window.togglePaintMode()" id="btn-paint">🏷️</button>
+                    <button class="btn-round" onclick="document.getElementById('shop-modal').style.display='flex'" style="color:var(--gold);">🛒</button>
+                    <button id="btn-punctuation" class="btn-round" onclick="window.togglePunctuation()">🛑</button>
+                </div>
+
+                <div class="slider-group" style="margin-top:15px; font-size:12px; color:#555;"><span>Vitesse : <span id="val-vitesse">1.0</span></span><input id="slider-vitesse" type="range" min="0.5" max="1.5" step="0.1" value="1.0" oninput="window.updateSpeed(this.value)" style="width:100%;"></div>
+                <div class="slider-group" style="margin-top:5px; font-size:12px; color:#555;"><span>Taille : <span id="val-taille">40</span></span><input id="slider-taille" type="range" min="20" max="100" value="40" oninput="window.updateSize(this.value)" style="width:100%;"></div>
+                <div class="slider-group" style="margin-top:5px; font-size:12px; color:#555;"><span>Espacement : <span id="val-spacing">0</span></span><input id="slider-spacing" type="range" min="0" max="30" value="0" oninput="window.updateLetterSpacing(this.value)" style="width:100%;"></div>
+            </div>
+
+            <div class="livre-card">
+                <div style="width:100%; height:10px; background:#ddd; border-radius:5px; margin-bottom:25px; overflow:hidden;">
+                    <div id="progress-bar" style="width:0%; height:100%; background:var(--accent); transition:width 0.4s;"></div>
+                </div>
+
+                <div id="lesson-image-container" style="display:none; justify-content:center; margin-bottom:20px;">
+                    <img id="lesson-img" src="" style="max-width:300px; border-radius:15px; border: 3px solid white; box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+                </div>
+
+                <div class="lunoo-tabs" style="display: flex; gap: 10px; margin-bottom: 20px; justify-content: center;">
+                    <button class="tab-btn active" onclick="window.changerOnglet('tab-lecture', this)" style="padding: 10px 15px; border-radius: 10px; border: none; background: var(--accent); color: white; cursor: pointer; font-weight: bold;">📖 Lecture</button>
+                    <button class="tab-btn" onclick="window.changerOnglet('tab-recitation', this)" style="padding: 10px 15px; border-radius: 10px; border: none; background: #eee; color: #333; cursor: pointer;">🎤 Récitation</button>
+                    <button class="tab-btn" onclick="window.changerOnglet('tab-comprehension', this)" style="padding: 10px 15px; border-radius: 10px; border: none; background: #eee; color: #333; cursor: pointer;">🧠 Compréhension</button>
+                    <button class="tab-btn" onclick="window.changerOnglet('tab-math', this)" style="padding: 10px 15px; border-radius: 10px; border: none; background: #eee; color: #333; cursor: pointer;">🔢 Maths</button>
+                </div>
+
+                <div id="tab-lecture" class="tab-content" style="display: block;"><div id="zone-lecture"></div></div>
+                <div id="tab-recitation" class="tab-content" style="display: none; padding:20px; text-align:center;"><div id="crowd-container"></div><h3>Espace Récitation</h3></div>
+                <div id="tab-comprehension" class="tab-content" style="display: none; padding:20px;"><div id="quizz-container"></div></div>
+                <div id="tab-math" class="tab-content" style="display: none; padding:20px;"></div>
+
+                <div id="status" style="margin-top:25px; color:#aaa; font-weight:bold; font-size:14px;">En attente</div>
+
+                <div class="mascot-container">
+                    <svg viewBox="0 0 100 100" style="width:100px; height:100px;">
+                        <g id="mascot-body">
+                            <circle cx="50" cy="50" r="45" fill="#a29bfe" stroke="#6c5ce7" stroke-width="3"/>
+                            <path d="M15 25 L30 40 L10 40 Z" fill="#6c5ce7"/> <path d="M85 25 L70 40 L90 40 Z" fill="#6c5ce7"/>
+                            <g id="mascot-eyes">
+                                <circle cx="35" cy="45" r="12" fill="white"/> <circle class="pupil" id="pupil-l" cx="35" cy="45" r="5" fill="black"/>
+                                <circle cx="65" cy="45" r="12" fill="white"/> <circle class="pupil" id="pupil-r" cx="65" cy="45" r="5" fill="black"/>
+                            </g>
+                            <path d="M45 55 L55 55 L50 65 Z" fill="#fdcb6e"/>
+                            <rect id="lid-left" x="23" y="33" width="24" height="0" fill="#a29bfe" /> <rect id="lid-right" x="53" y="33" width="24" height="0" fill="#a29bfe" />
+                        </g>
+                        <g id="mascot-accessory"></g>
+                    </svg>
+                </div>
+
+                <div class="gamification-hud" style="position: fixed !important; top: 20px !important; right: 20px !important; z-index: 8000 !important; display:flex; justify-content:center; gap:20px; font-weight:bold; background: rgba(255,255,255,0.9); padding: 10px 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <div id="hud-hearts" style="color:var(--error); font-size:18px;">❤️❤️❤️</div>
+                    <div style="color:var(--gold); font-size:18px;">💰 <span id="hud-coins">0</span></div>
+                </div>
+            </div>
+
+            <div class="draggable-panel controls" id="right-menu">
+                <div class="drag-handle"></div>
+                <button class="btn-big" onclick="window.lireTout()" style="color:#00b894; background:#e0ffec;">▶️</button>
+                <button class="btn-big" onclick="window.startCoachIA()" style="color:#6c5ce7; background:#eeebff;">🎤</button>
+                <button class="btn-big" onclick="window.toggleRecord()" id="btn-record" style="color:#e17055; background:#ffece0;">🎙️</button>
+                <button class="btn-big" onclick="window.toggleVoiceControl()" id="btn-voice" style="color:#0984e3; background:#e0f2ff;">🗣️</button>
+                <button class="btn-big" onclick="window.stopAudio(true)" style="color:#d63033; background:#ffe0e0;"> ⏹️ </button>
+                <button class="btn-big" onclick="window.lancerModeEcho()" id="btn-echo" style="color:#e84393; background:#ffe0f0;">🦜</button>
+                <button class="btn-round" onclick="window.modeDetective()" id="btn-detective" style="color:#e17055;">🕵️‍♂️</button>
+            </div>
+
+            <div id="live-cam-container"><video id="webcam" autoplay playsinline muted style="width:100%; height:auto;"></video></div>
+        </div>
+    </div>
+
+    <div id="signup-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content" style="border-top: 5px solid var(--green-primary); text-align: center;">
+            <h2 style="color:var(--green-primary);">Créer un compte LUNOO</h2>
+            <p style="color:#555; font-size:14px; margin-bottom:20px;">Rejoignez l'aventure pour suivre les progrès de votre enfant.</p>
+            <div style="display:flex; flex-direction:column; gap:15px; margin-bottom:10px;">
+                <input type="text" id="signup-parent" placeholder="Nom du Parent" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+                <input type="text" id="signup-enfant" placeholder="Prénom de l'Enfant" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+                <input type="email" id="signup-email" placeholder="Adresse Email" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+                <input type="password" id="signup-pass" placeholder="Mot de passe" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+            </div>
+            <div id="signup-msg" style="margin-bottom: 15px; font-weight: bold; display: none;"></div>
+            <div style="display:flex; gap:10px;">
+                <button class="action-button" onclick="document.getElementById('signup-modal').style.display='none'" style="background:#eee; color:#333; width:100%;">Annuler</button>
+                <button class="action-button" id="btn-valider-signup" onclick="window.creerCompte()" style="background:var(--green-primary); color:white; width:100%;">S'inscrire</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content" style="border-top: 5px solid var(--accent); text-align: center;">
+            <h2 style="color:var(--accent);">Accès Professeur</h2>
+            <p style="color:#555; font-size:14px; margin-bottom:20px;">Veuillez vous identifier pour accéder au tableau de bord.</p>
+            <div style="display:flex; flex-direction:column; gap:15px; margin-bottom:20px;">
+                <input type="text" id="admin-user" placeholder="Identifiant" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+                <input type="password" id="admin-pass" placeholder="Mot de passe" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; font-size:16px;">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="action-button" onclick="document.getElementById('admin-modal').style.display='none'" style="background:#eee; color:#333; width:100%;">Annuler</button>
+                <button class="action-button" onclick="window.checkAdmin()" style="background:var(--accent); color:white; width:100%;">Connexion</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-screen" style="display:none; padding:20px; background:#f0f0f0; height:100vh; position:fixed; top:0; left:0; width:100%; z-index:99999; overflow-y:auto; color:#333; padding-bottom: 100px;">
+        <div style="max-width: 1000px; margin: 0 auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h1>🎓 Admin Dashboard</h1>
+                <button class="action-button" onclick="window.fermerAdmin()" style="background:#555; color:white; padding:10px 20px; margin:0;">⬅️ Quitter</button>
+            </div>
+            <div style="background: linear-gradient(135deg, #0984e3, #6c5ce7); padding: 25px; border-radius: 15px; margin-bottom: 30px; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                <h2 style="margin-top: 0; color: white; text-align: center;">🚀 Créer une Nouvelle Leçon</h2>
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-bottom: 10px;">
+                    <input type="text" id="new-lesson-niveau" value="1" placeholder="Niveau (ex: 1)" style="padding:10px; border-radius:8px; border:none;">
+                    <input type="text" id="new-lesson-titre" placeholder="Titre de la leçon (العنوان)" dir="rtl" style="padding:10px; border-radius:8px; border:none;">
+                </div>
+                <textarea id="new-lesson-texte" rows="4" placeholder="Texte de la leçon (النص)..." dir="rtl" style="width:100%; padding:10px; border-radius:8px; border:none; margin-bottom:10px; font-family:'Amiri', serif; font-size:18px;"></textarea>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <input type="text" id="new-lesson-question" placeholder="Question de compréhension (Optionnel)" dir="rtl" style="padding:10px; border-radius:8px; border:none;">
+                    <input type="text" id="new-lesson-reponse" placeholder="Réponse attendue (Optionnel)" dir="rtl" style="padding:10px; border-radius:8px; border:none;">
+                </div>
+                <button onclick="window.creerLeconAdmin()" style="background: #fdcb6e; color: #333; padding: 12px 30px; border: none; border-radius: 30px; font-weight: bold; cursor: pointer; font-size: 16px; width: 100%;">
+                    💾 Enregistrer la leçon dans la base de données
+                </button>
+                <script>
+                    window.creerLeconAdmin = async function() {
+                        const titre = document.getElementById('new-lesson-titre').value.trim();
+                        const texte = document.getElementById('new-lesson-texte').value.trim();
+                        if (!titre || !texte) { alert("Le titre et le texte sont obligatoires."); return; }
+                        const res = await fetch('/api/lessons', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                niveau: document.getElementById('new-lesson-niveau').value.trim() || "1",
+                                titre: titre,
+                                texte: texte,
+                                q_question: document.getElementById('new-lesson-question').value.trim(),
+                                q_reponse: document.getElementById('new-lesson-reponse').value.trim()
+                            })
+                        });
+                        if ((await res.json()).status === "SUCCESS") {
+                            alert("✅ Leçon ajoutée !");
+                            document.getElementById('new-lesson-titre').value = "";
+                            document.getElementById('new-lesson-texte').value = "";
+                            document.getElementById('new-lesson-question').value = "";
+                            document.getElementById('new-lesson-reponse').value = "";
+                            window.checkAdmin();
+                        }
+                    };
+                </script>
+            </div>
+            <h2 style="color:var(--accent); margin-top:20px;">📚 Bibliothèque des Leçons</h2>
+            <div style="background:white; padding:15px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.05); overflow-x: auto; direction: rtl; margin-bottom: 30px;">
+                <table id="lesson-table" style="width:100%; border-collapse: collapse; color:black; font-family: 'Amiri', serif; text-align: right;">
+                    <thead>
+                        <tr style="background:#eee;">
+                            <th> المستوى </th><th> المعرف </th><th> العنوان </th><th> النص </th><th> الصورة </th><th> السؤال </th><th> الخيار 1</th><th> الخيار 2</th><th> الجواب </th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <h2 style="color:var(--accent); margin-top:30px;">🎨 Éditeur Visuel (Mots Cachés)</h2>
+            <div style="margin-bottom:10px;">
+                <label style="font-weight:bold; cursor:pointer;"><input type="checkbox" id="cb-mode-paint"> Activer le mode "Pinceau Magique"</label>
+            </div>
+            <div style="background:white; padding:20px; border-radius:10px; margin-bottom: 30px; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+                <div id="visual-editor-container" style="border: 2px dashed #ccc; padding: 20px; min-height: 150px; direction: rtl; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 5px;"></div>
+                <button class="action-button" onclick="window.sauvegarderMotsCaches()" style="background:var(--success); color:white; width:100%; margin-top:15px;">💾 Sauvegarder les modifications</button>
+            </div>
+            <h2 style="color:var(--accent); margin-top:30px;">📊 Analyse IA (Heatmap de Lecture)</h2>
+            <div style="background:white; padding:20px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <input type="text" id="admin-search-student" placeholder="Nom de l'élève (ex: Enfant)" style="padding:10px; border:1px solid #ccc; width:250px; border-radius: 8px;">
+                    <button class="action-button" onclick="window.chargerHistoriqueEleve()" style="margin:0; background:var(--accent); color:white; padding:10px 20px;">🔍 Rechercher</button>
+                </div>
+                <div id="admin-heatmap-container" style="display:flex; gap:20px; flex-wrap: wrap;">
+                    <div id="heatmap-sessions-list" style="flex:1; min-width: 200px; background:#f9f9f9; padding:15px; border-radius:10px; min-height:200px; border: 1px solid #eee;">
+                        <p style="color:#777; text-align:center; margin-top:50px; font-size: 14px;">Sélectionnez un élève pour voir ses sessions.</p>
+                    </div>
+                    <div id="heatmap-visualizer" style="flex:2; min-width: 300px; background:white; border:1px solid #ddd; padding:20px; border-radius:10px; min-height:200px; direction: rtl; line-height: 2.5; font-size: 1.4em; font-family: 'Amiri', serif;">
+                        <p style="color:#777; text-align:center; font-family: sans-serif; font-size: 16px; margin-top:50px;">La Heatmap d'attention s'affichera ici.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="welcome-prof-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content" style="text-align: center; border: 4px solid var(--accent);">
+            <h2 style="color:var(--accent); font-family:'Fredoka One', cursive;">👋 Bienvenue sur Lunoo !</h2>
+            <button class="action-button" onclick="window.closeWelcomeModal()">J'ai compris, c'est parti ! 🚀</button>
+        </div>
+    </div>
+
+    <div id="checklist-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content">
+            <h2 style="color:var(--gold);">Checklist du Pilote 👨‍🚀</h2>
+            <button class="action-button" onclick="window.closeChecklistAndCalibrate()">C'est bon, je calibre ! ➡️</button>
+        </div>
+    </div>
+
+    <div id="calibration-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content">
+            <h2 style="color:var(--accent)">Calibration IA</h2>
+            <button id="btn-auto-calib" class="action-button" onclick="window.startAutoCalibration()" style="margin-bottom:15px;"> ⚡ Calibrage Automatique </button>
+            <div style="position:relative; width:100%; height:180px; background:#000; overflow:hidden; border-radius:15px; margin-bottom:15px;">
+                <video id="calib-video" autoplay playsinline muted style="width:100%; height:100%;"></video>
+                <div id="preview-mascot-container"></div>
+                <div id="auto-calib-overlay" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); color:white; align-items:center; justify-content:center;"><div id="auto-calib-text" style="font-weight:bold; font-size:20px;"></div></div>
+            </div>
+            <div style="text-align:left; font-weight:bold; font-size:12px;">1. Clignement :</div>
+            <div class="blink-meter-box" style="background:#eee; height:10px; border-radius:5px; margin-bottom:10px; position:relative;"><div id="threshold-marker" style="position:absolute; width:2px; height:100%; background:red; z-index:2;"></div><div id="blink-fill" style="background:var(--accent); height:100%; width:0%;"></div></div>
+            <div style="text-align:left; font-weight:bold; font-size:12px;">2. Distraction :</div>
+            <div class="blink-meter-box" style="background:#eee; height:10px; border-radius:5px; margin-bottom:10px; position:relative;"><div id="dist-threshold-marker" style="position:absolute; width:2px; height:100%; background:red; z-index:2;"></div><div id="dist-fill" style="background:orange; height:100%; width:0%;"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:15px;"><span>Sensibilité Yeux:</span> <span id="seuil-display">50%</span></div>
+            <input id="slider-seuil" type="range" min="10" max="90" value="50" oninput="window.updateSeuil(this.value)" style="width:100%;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:10px;"><span>Tolérance Distraction:</span> <span id="dist-display">20</span></div>
+            <input id="slider-distraction" type="range" min="5" max="60" value="20" oninput="window.updateDistraction(this.value)" style="width:100%;">
+            <button class="action-button" onclick="window.closeCalibration()" style="background:var(--success); color:white; width:100%;">💾 Valider et Démarrer</button>
+        </div>
+    </div>
+
+    <div id="shop-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content">
+            <h2>Boutique du Hibou 🐱</h2>
+            <p>Tes Pièces : <span id="shop-coins-display" style="font-weight:bold; color:var(--gold);">0</span> 💰</p>
+            <div class="shop-grid" id="shop-items" style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap; margin:20px 0;"></div>
+            <button class="action-button" onclick="document.getElementById('shop-modal').style.display='none'">Fermer</button>
+        </div>
+    </div>
+
+    <div id="fabrique-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content" style="text-align: center; border: 4px solid #a29bfe; border-radius: 20px;">
+            <h2 style="color:#6c5ce7; font-family:'Fredoka One', cursive;"> ✨ مصنع القصص </h2>
+            <p style="color:#555; font-size:15px; margin-bottom:15px;">Choisis une histoire célèbre OU écris tes propres mots magiques !</p>
+            <select id="select-histoire-connue" onchange="document.getElementById('input-mots-cles').value = this.value;" style="width: 80%; padding: 10px; margin-bottom: 10px; text-align: center; font-size: 1.1em; border: 2px solid #a29bfe; border-radius: 8px; outline: none; cursor: pointer; color: #333; background: white;">
+                <option value="">-- 📚 Choisir une histoire --</option>
+                <optgroup label="قصص ألف ليلة وليلة (Mille et une nuits)">
+                    <option value="علاء الدين والمصباح السحري">علاء الدين والمصباح السحري (Aladdin)</option>
+                    <option value="علي بابا والأربعين لصا">علي بابا والأربعين لصا (Ali Baba)</option>
+                </optgroup>
+                <optgroup label="حكايات الحيوانات (Fables)">
+                    <option value="الأسد والفأر">الأسد والفأر (Le lion et la souris)</option>
+                    <option value="الأرنب والسلحفاة">الأرنب والسلحفاة (Le lièvre et la tortue)</option>
+                </optgroup>
+            </select>
+            <p style="color:#aaa; font-size:14px; margin: 5px 0;">OU ( أو )</p>
+            <input type="text" id="input-mots-cles" placeholder="Mots magiques (ex: قطار، قرد )..." style="width: 80%; padding: 15px; margin-bottom: 25px; text-align: center; font-size: 1.2em; color: #333; background: #f8f9fa; border: 2px solid #a29bfe; border-radius: 12px; outline: none; font-weight: bold;">
+            <button id="btn-generer-histoire" class="action-button" onclick="window.lancerCreationHistoire()" style="background: linear-gradient(45deg, #a29bfe, #6c5ce7); color:white; width:100%; font-size: 18px; box-shadow: 0 4px 15px rgba(108,92,231,0.3); margin-bottom: 10px;">
+                🪄 Créer l'histoire !
+            </button>
+            <button class="action-button" onclick="document.getElementById('fabrique-modal').style.display='none'" style="background: #eee; color: #333; width:100%;">Annuler</button>
+        </div>
+    </div>
+
+    <div id="kpi-modal" class="modal" style="display:none; z-index: 99999;">
+        <div class="modal-content">
+            <div class="diploma-header" style="font-family:'Fredoka One', cursive; color:var(--gold); font-size:24px; margin-bottom:20px;">Diplôme de Lecture 🎓</div>
+            <div id="kpi-student-name" style="font-weight:bold; font-size:20px;">Élève</div>
+            <div id="kpi-student-mat" style="color:#777; margin-bottom:20px;">--</div>
+            <div style="background:#f9f9f9; padding:15px; border-radius:10px; text-align:left; margin-bottom:20px;">
+                <div class="kpi-row" style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:5px;"><span> ⏱️ Temps </span> <span id="kpi-val-time" style="font-weight:bold;">--</span></div>
+                <div class="kpi-row" style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:5px;"><span>💰 Pièces Gagnées</span> <span id="kpi-val-coins" style="font-weight:bold; color:var(--gold);">--</span></div>
+                <div class="kpi-row" style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:5px;"><span>😉 Clignements</span> <span id="kpi-val-blinks" style="font-weight:bold;">--</span></div>
+                <div class="kpi-row" style="display:flex; justify-content:space-between;"><span>⚠️ Distractions</span> <span id="kpi-val-dist" style="font-weight:bold; color:var(--error);">--</span></div>
+            </div>
+            <div class="ai-comment-box" id="kpi-ai-comment" style="background:#e0f2ff; padding:15px; border-radius:10px; color:#0984e3; font-weight:bold; font-style:italic;">🤖 L'IA analyse...</div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="action-button" onclick="document.getElementById('kpi-modal').style.display='none'" style="background:#eee; color:#333; width:100%;">Rester ici</button>
+                <button class="action-button" onclick="window.closeKpi()" style="background:var(--success); color:white; width:100%;">Terminer la session</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="calibration-magique" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(255,255,255,0.95); z-index:99999; flex-direction:column; justify-content:center; align-items:center;">
+        <h2 style="color: #6c5ce7; font-family: 'Fredoka One', cursive; margin-bottom:20px;"> 🪄 وقت السحر (Temps de la magie)</h2>
+        <div id="calibration-emoji" style="font-size: 120px;">🍎</div>
+        <p id="calibration-texte" style="margin-top: 30px; font-size: 24px; font-weight: bold; color: #333; text-align: center;"> الذكاء الاصطناعي يجهز السحر...</p>
+    </div>
+
+    <script>
+        window.naviguerVers = function(idVueCible) {
+            const ecrans = document.querySelectorAll('.ecran-app');
+            ecrans.forEach(ecran => {
+                ecran.style.display = 'none';
+                ecran.classList.remove('active');
+            });
+            const vueCible = document.getElementById(idVueCible);
+            if (vueCible) {
+                vueCible.style.display = 'block';
+                vueCible.classList.add('active');
+            }
+            const navbar = document.getElementById('navigation-principale');
+            if (idVueCible === 'vue-lecture-active') {
+                navbar.style.display = 'none';
+            } else {
+                navbar.style.display = 'flex';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+    </script>
+
+    <script src="/static/js/bridge.js"></script>
+    <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
+

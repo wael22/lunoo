@@ -1,0 +1,153 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+
+interface CalibrationModalProps {
+  open: boolean;
+  onClose: () => void;
+  blinkThresholdPct: number;
+  distTolerance: number;
+  liveBlinkScore: number;
+  liveDistScore: number;
+  onChangeBlink: (v: number) => void;
+  onChangeDist: (v: number) => void;
+  onSave: () => void;
+}
+
+export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
+  open,
+  onClose,
+  blinkThresholdPct,
+  distTolerance,
+  liveBlinkScore,
+  liveDistScore,
+  onChangeBlink,
+  onChangeDist,
+  onSave,
+}) => {
+  const { t } = useTranslation();
+  const [autoCalibRunning, setAutoCalibRunning] = useState(false);
+  const [autoCalibCountdown, setAutoCalibCountdown] = useState(0);
+  const blinkSamplesRef = useRef<number[]>([]);
+  const distSamplesRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    if (!autoCalibRunning) return;
+    blinkSamplesRef.current.push(liveBlinkScore);
+    distSamplesRef.current.push(liveDistScore);
+  }, [autoCalibRunning, liveBlinkScore, liveDistScore]);
+
+  const startAutoCalib = useCallback(() => {
+    blinkSamplesRef.current = [];
+    distSamplesRef.current = [];
+    setAutoCalibRunning(true);
+    setAutoCalibCountdown(3);
+
+    let count = 3;
+    const timer = setInterval(() => {
+      count--;
+      setAutoCalibCountdown(count);
+      if (count <= 0) {
+        clearInterval(timer);
+        setAutoCalibRunning(false);
+        const blinks = blinkSamplesRef.current;
+        const dists = distSamplesRef.current;
+        if (blinks.length > 0) {
+          const avgBlink = blinks.reduce((a, b) => a + b, 0) / blinks.length;
+          const idealBlink = Math.max(30, Math.min(80, Math.round(avgBlink + 35)));
+          onChangeBlink(idealBlink);
+        }
+        if (dists.length > 0) {
+          const maxDist = Math.max(...dists);
+          const idealDist = Math.max(10, Math.min(50, Math.ceil(maxDist * 1.5) + 5));
+          onChangeDist(idealDist);
+        }
+      }
+    }, 1000);
+  }, [onChangeBlink, onChangeDist]);
+
+  return (
+    <Modal open={open} onClose={onClose} title={t('reader.camera.calibrate')}>
+      <div className="space-y-5">
+        {autoCalibRunning && (
+          <div className="p-4 rounded-2xl bg-[#EEF2FF] text-center">
+            <div className="text-3xl font-extrabold text-[#2A46E6] mb-1">{autoCalibCountdown}</div>
+            <p className="text-xs font-semibold text-[#5D6485]">
+              Reste immobile, regarde l'ecran...
+            </p>
+          </div>
+        )}
+
+        <Button
+          className="w-full"
+          variant="secondary"
+          onClick={startAutoCalib}
+          disabled={autoCalibRunning}
+        >
+          {autoCalibRunning ? `Analyse... ${autoCalibCountdown}s` : '🎯 Calibration automatique (3s)'}
+        </Button>
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs font-bold">
+            <span>Clignement / Blink</span>
+            <span>{blinkThresholdPct}%</span>
+          </div>
+          <div className="h-3 rounded-full bg-[#EEF2FF] relative overflow-hidden">
+            <div
+              className="h-full bg-[#2A46E6] transition-all"
+              style={{ width: `${liveBlinkScore}%` }}
+            />
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-[#d63033]"
+              style={{ left: `${blinkThresholdPct}%` }}
+            />
+          </div>
+          <input
+            type="range"
+            min={10}
+            max={90}
+            value={blinkThresholdPct}
+            onChange={(e) => onChangeBlink(Number(e.target.value))}
+            className="w-full accent-[#2A46E6]"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs font-bold">
+            <span>Distraction</span>
+            <span>{distTolerance}</span>
+          </div>
+          <div className="h-3 rounded-full bg-[#FFF5D6] relative overflow-hidden">
+            <div
+              className="h-full bg-[#FFC629] transition-all"
+              style={{ width: `${Math.min(100, liveDistScore)}%` }}
+            />
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-[#d63033]"
+              style={{ left: `${Math.min(100, distTolerance)}%` }}
+            />
+          </div>
+          <input
+            type="range"
+            min={5}
+            max={60}
+            value={distTolerance}
+            onChange={(e) => onChangeDist(Number(e.target.value))}
+            className="w-full accent-[#2A46E6]"
+          />
+        </div>
+
+        <Button
+          className="w-full"
+          onClick={() => {
+            onSave();
+            onClose();
+          }}
+        >
+          {t('app.save')}
+        </Button>
+      </div>
+    </Modal>
+  );
+};

@@ -1,0 +1,1144 @@
+# MASTER PROMPT — LUNOO APP
+## Complete React 19 Application — UI/UX Redesign, Design System & FastAPI Integration
+
+Act as a **Senior Product Designer, Senior React Engineer and Full-Stack Architect**. Your mission is to build a complete, production-ready version of **LUNOO**, an AI-powered educational reading platform for children aged 5–11, particularly children with dyslexia and reading difficulties.
+
+This is an existing product with an existing backend and defined features. You must modernize and rebuild the frontend without losing the existing functionality.
+
+**This is NOT a request for a generic dashboard, a static prototype, or a landing-page-only redesign. Build the actual application and connect it to the real backend.**
+
+---
+
+# 1. DESIGN REFERENCES — MANDATORY
+
+Before writing code, carefully inspect these resources:
+
+### Reference website
+https://demo.lunoo-learning.com/enseignants.html#heatmap
+
+Explore the entire website, not only the teacher page:
+
+- Main navigation and header.
+- Landing page and hero sections.
+- Parent and teacher sections.
+- Feature presentation sections.
+- Reading and dyslexia-related visual components.
+- Teacher workspace.
+- Lesson library and tables.
+- Heatmap visualization.
+- Session reports and analytics.
+- Buttons, links, cards, badges, tooltips and interactive elements.
+- Footer and responsive layouts.
+
+Inspect the website's CSS, fonts, images, SVG assets, icons and available source files whenever possible.
+
+### Design assets supplied with this project
+
+Use the uploaded files as official design references:
+
+- `charte graphique lunoo.jpeg`: official visual identity, logo variations and color palette.
+- `LUNOO logo.ai`: original vector logo.
+
+**Do not replace the official logo with text, emojis, an improvised drawing or a generic icon.** Use the supplied vector logo, exporting it into suitable SVG or PNG formats if necessary.
+
+### Design fidelity requirements
+
+Extract and reproduce the website's actual:
+
+- Color system.
+- Typography and font weights.
+- Font sizes and hierarchy.
+- Spacing and alignment.
+- Card styles.
+- Border radii.
+- Shadows.
+- Backgrounds and gradients.
+- Buttons and interactive states.
+- Navigation and sidebar behavior.
+- Icons and illustrations.
+- Responsive behavior.
+- Hover, focus, active and disabled states.
+
+Do not invent visual styles when the reference website already provides them.
+
+If a detail cannot be extracted from the website, use the official brand guidelines below and make a consistent design decision.
+
+---
+
+# 2. OFFICIAL LUNOO BRAND IDENTITY
+
+Use the exact colors from the supplied brand guideline.
+
+| Color | Hex | Usage |
+|---|---|---|
+| Primary | `#2A46E6` | Trust, education, main actions |
+| Secondary | `#3B6CFF` | Learning, clarity, secondary actions |
+| Accent | `#6B5BFF` | Creativity, imagination |
+| Supporting | `#FF8E7A` | Warmth, joy, alerts |
+| Highlight | `#FFC629` | Optimism, energy, rewards |
+| Support | `#BDEAC7` | Calm, focus, positive feedback |
+| Background | `#FFF8E9` | Friendly, soft backgrounds |
+
+### Logo variations
+
+Use the correct logo version according to its background:
+
+1. Full-color logo: primary use.
+2. Logo on light background: normal application headers.
+3. White logo: dark backgrounds.
+4. Monochrome logo: single-color contexts.
+
+### Brand direction
+
+The application should feel:
+
+- Friendly and reassuring.
+- Educational and intelligent.
+- Playful without looking childish.
+- Modern and professional.
+- Accessible to children with dyslexia.
+- Clear and comfortable for parents and teachers.
+
+Avoid excessive gradients, excessive rounded cards, generic SaaS dashboard aesthetics and unnecessary animations.
+
+Use the brand's blue, purple, yellow and soft background colors with a clear visual hierarchy.
+
+### Typography
+
+Inspect the reference website and reuse its actual fonts if available.
+
+For Arabic, ensure proper Arabic typography, ligatures, line height and readability. If the original Arabic font cannot be extracted, use a suitable font such as Cairo.
+
+For French, use the website's actual font or a clean, friendly alternative such as Nunito.
+
+Support OpenDyslexic as an optional reading font inside the reader, not necessarily throughout the entire application.
+
+---
+
+# 3. ICON SYSTEM — VERY IMPORTANT
+
+I want the icons to match the existing LUNOO website as closely as possible.
+
+First, inspect the reference website and identify:
+
+- Its icon library, if one exists.
+- Existing SVG icons.
+- Inline SVG components.
+- Logo symbols.
+- Feature icons.
+- Navigation icons.
+- Reading-tool icons.
+- Gamification icons.
+- Teacher analytics icons.
+- Parent dashboard icons.
+- Status and notification icons.
+
+### Icon implementation rules
+
+1. Reuse the original SVG icons and icon assets whenever available.
+2. If the website uses an identifiable icon library, use that same library.
+3. If no original icon is available, use **Lucide React** consistently.
+4. Never mix multiple unrelated icon libraries.
+5. Never use emojis as substitutes for application icons.
+6. Avoid random Unicode symbols.
+7. Use consistent stroke width, size, alignment and visual weight.
+8. Use accessible labels and tooltips for icon-only buttons.
+9. Ensure icons work in both French LTR and Arabic RTL layouts.
+
+Create a centralized icon system:
+
+`src/components/icons/`
+
+Organize icons into reusable components:
+
+- NavigationIcons
+- ReadingIcons
+- AccessibilityIcons
+- GamificationIcons
+- AnalyticsIcons
+- TeacherIcons
+- ParentIcons
+- ChildIcons
+- SystemIcons
+
+Create a consistent mapping between each feature and its icon.
+
+The final application must look like one coherent product, not a collection of unrelated icon styles.
+
+---
+
+# 4. TECHNICAL ARCHITECTURE
+
+## Frontend
+
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS v4
+- React Router
+- Zustand (3 stores or a clean equivalent)
+- TanStack Query
+- Axios
+- i18next
+- Recharts
+- React Hook Form
+- Zod
+- Lucide React only for missing icons
+- Framer Motion for subtle animations when useful
+
+## Backend
+
+- Python FastAPI
+- SQLite
+- Uvicorn
+- Existing REST API
+- Existing Gemini integration
+- Existing TTS integration
+- Existing MediaPipe integration
+
+## AI
+
+Google Gemini for:
+
+- AI story generation.
+- Reading comprehension evaluation.
+- Personalized learning feedback.
+- Camera calibration messages.
+- Handwriting OCR through Gemini Vision.
+
+## Audio
+
+- Edge-TTS as primary engine.
+- gTTS as fallback.
+- Browser speech synthesis as final fallback.
+- French and Arabic voices.
+
+## Camera
+
+- MediaPipe FaceLandmarker.
+- Existing eye-tracking and attention logic.
+- Camera permission handling.
+- Fatigue, blinking, distraction and proximity indicators.
+
+---
+
+# 5. APPLICATION ARCHITECTURE
+
+Build a maintainable feature-based architecture.
+
+Suggested structure:
+
+```text
+src/
+├── app/
+│   ├── App.tsx
+│   ├── router.tsx
+│   └── providers/
+├── assets/
+│   ├── logos/
+│   ├── illustrations/
+│   ├── icons/
+│   └── fonts/
+├── components/
+│   ├── ui/
+│   ├── layout/
+│   ├── navigation/
+│   ├── feedback/
+│   └── icons/
+├── features/
+│   ├── auth/
+│   ├── child/
+│   ├── parent/
+│   ├── teacher/
+│   ├── reader/
+│   ├── lessons/
+│   ├── analytics/
+│   ├── gamification/
+│   ├── camera/
+│   ├── handwriting/
+│   └── timer/
+├── services/
+│   ├── api.ts
+│   ├── auth.service.ts
+│   ├── lessons.service.ts
+│   ├── sessions.service.ts
+│   ├── gemini.service.ts
+│   ├── tts.service.ts
+│   └── ocr.service.ts
+├── store/
+│   ├── auth.store.ts
+│   ├── reader.store.ts
+│   └── gamification.store.ts
+├── hooks/
+├── types/
+├── utils/
+├── i18n/
+├── styles/
+└── main.tsx
+```
+
+Keep components reusable, typed and easy to maintain.
+
+---
+
+# 6. DESIGN SYSTEM AND SHARED COMPONENTS
+
+Create a centralized design system before implementing the pages.
+
+Build reusable components:
+
+- Button
+- IconButton
+- Input
+- Select
+- Checkbox
+- Modal
+- Dialog
+- Tooltip
+- Dropdown
+- Tabs
+- Badge
+- Card
+- StatCard
+- ProgressBar
+- Avatar
+- Sidebar
+- Header
+- Breadcrumb
+- DataTable
+- EmptyState
+- LoadingState
+- ErrorState
+- Toast notifications
+- ConfirmationDialog
+
+Create centralized design tokens for:
+
+- Brand colors.
+- Typography.
+- Spacing.
+- Border radius.
+- Shadows.
+- Breakpoints.
+- Transitions.
+- Component sizes.
+
+Do not duplicate CSS values throughout the application.
+
+All components must have consistent hover, focus, disabled and loading states.
+
+---
+
+# 7. APPLICATION PAGES
+
+Implement all the following routes.
+
+| Route | Page | Access |
+|---|---|---|
+| `/` | LandingPage | Public |
+| `/login` | LoginPage | Public |
+| `/register` | RegisterPage | Public |
+| `/child` | ChildPortalPage | Child |
+| `/reader` | ReaderPage | Authenticated |
+| `/ocr` | HandwritingScanPage | Authenticated |
+| `/parent` | ParentPortalPage | Parent |
+| `/teacher` | TeacherPortalPage | Teacher |
+| `/admin` | AdminPage | Admin |
+
+The `/admin` route must only be implemented if the existing backend supports an administrator role and the required permissions.
+
+Each page must have a complete layout, real interactions, loading states, empty states and error handling.
+
+---
+
+# 8. LANDING PAGE
+
+Reproduce the visual identity and design direction of the official LUNOO website.
+
+Include:
+
+- Header with official logo.
+- Navigation.
+- Hero section.
+- Clear product positioning.
+- Main call-to-action.
+- Feature presentation.
+- Reading assistance features.
+- AI reading coach.
+- AI Guardian.
+- Parent benefits.
+- Teacher benefits.
+- Arabic and French support.
+- Child-friendly illustrations.
+- Footer.
+
+The page must look like an evolution of the reference website, not an unrelated redesign.
+
+---
+
+# 9. AUTHENTICATION
+
+Implement:
+
+- Login by email or child name, according to backend support.
+- Registration.
+- Logout.
+- Current-user retrieval.
+- Role-based access.
+- Protected routes.
+- Session persistence.
+
+Use the existing backend authentication system.
+
+Prefer secure HttpOnly cookies if supported by the backend.
+
+Do not store passwords in localStorage.
+
+Do not expose password hashes, API keys or secrets in frontend code.
+
+Do not trust frontend role checks as a security mechanism. The backend must enforce authorization.
+
+---
+
+# 10. CHILD PORTAL
+
+Create an engaging and simple child dashboard.
+
+Include:
+
+### Dashboard
+
+- Welcome message.
+- Child avatar.
+- XP.
+- Coins.
+- Hearts.
+- Combo.
+- Daily missions.
+- Reading progress.
+- Recent sessions.
+
+### Reading library
+
+- Lessons organized by level.
+- Lesson title and description.
+- Language indicator.
+- Reading progress.
+- Start reading action.
+
+### AI Story Factory
+
+- Enter keywords.
+- Select language.
+- Generate a story using Gemini.
+- Display the generated story.
+- Send the story directly to the reader.
+
+### Mascot Shop
+
+- Four skins:
+  - Classic.
+  - Glasses.
+  - Crown.
+  - Wizard.
+- Unlock skins using coins.
+- Select the active skin.
+- Persist the state through the existing gamification API.
+
+### Additional actions
+
+- Start a reading session.
+- Access handwriting scanner.
+- View recent achievements.
+
+Keep the interface fun, intuitive and accessible.
+
+---
+
+# 11. INTELLIGENT READING INTERFACE
+
+This is one of the most important parts of LUNOO.
+
+Design the reading interface specifically for children with dyslexia.
+
+The reading experience must be comfortable, distraction-free and highly customizable.
+
+## Six reading modes
+
+### 1. Reading Mode
+
+- Text-to-speech.
+- Word-by-word karaoke highlighting.
+- Synchronize spoken audio with highlighted text.
+- Play, pause, resume and replay.
+
+### 2. AI Coach
+
+- AI reads a sentence.
+- Child repeats the sentence.
+- Speech recognition evaluates the response.
+- Display a similarity score.
+- Provide encouraging feedback.
+
+### 3. Detective Mode
+
+- Hide selected words.
+- Let children find missing words.
+- Validate answers.
+- Reward correct responses.
+
+### 4. Echo Mode
+
+- Select a sentence.
+- Listen to it.
+- Repeat it.
+- Compare the spoken response.
+
+### 5. Comprehension Mode
+
+- Display comprehension questions.
+- Offer multiple-choice answers.
+- Evaluate using Gemini or the existing backend fallback.
+- Display feedback.
+
+### 6. Maths Mode
+
+- Display arithmetic problems.
+- Provide multiple-choice answers.
+- Evaluate the answer.
+- Reward successful completion.
+
+## Six dyslexia accessibility tools
+
+- OpenDyslexic font.
+- Syllable separation.
+- Alternating word colors.
+- Reading ruler.
+- Focus tunnel.
+- Punctuation masking.
+
+## Additional reader features
+
+- Four themes: Light, Sepia, Dark and Soft.
+- Font-size adjustment.
+- Letter spacing.
+- Line height.
+- Reading speed.
+- Manual highlighting with brush mode.
+- Voice navigation.
+- Focus mode.
+- Arabic and French TTS.
+- Session timer.
+- Finish-session button.
+- AI session summary.
+- XP and coins.
+- Combo multiplier.
+
+Keep the reading controls accessible but do not overcrowd the reading area.
+
+---
+
+# 12. PARENT PORTAL
+
+Build a parent dashboard with:
+
+### Child search
+
+- Search by child name.
+- Select a child profile.
+
+### KPIs
+
+- Total reading time.
+- Number of reading sessions.
+- Difficult words.
+
+### Analytics
+
+Use Recharts to create clear, meaningful charts:
+
+- Reading progress over time.
+- Reading duration.
+- Session frequency.
+- Difficult words frequency.
+- Attention indicators where available.
+
+### History
+
+- Recent reading sessions.
+- Lesson title.
+- Reading duration.
+- Difficult words.
+- Session feedback.
+
+Do not generate fake analytics. Every displayed metric must come from the backend.
+
+---
+
+# 13. TEACHER PORTAL
+
+The teacher portal must follow the official design reference, particularly:
+
+https://demo.lunoo-learning.com/enseignants.html#heatmap
+
+Reproduce its visual direction and improve the application experience without changing the brand identity.
+
+Create three main sections.
+
+## A. Lessons
+
+- List lessons.
+- Search lessons.
+- Filter by level.
+- Create lessons.
+- Edit lessons.
+- Delete lessons.
+- Edit reading text.
+- Configure comprehension questions.
+- Configure answer choices.
+- Set correct answers.
+- Preview the reading experience.
+
+## B. Analytics
+
+Implement the attention and reading analytics.
+
+### Reading Heatmap
+
+The heatmap must visualize word-level difficulty.
+
+Use the following exact interpretation from the reference website:
+
+- Green: fluent reading, no clicks.
+- Orange: 1–2 recorded hesitations.
+- Red: 3 or more blocks.
+
+Display:
+
+- Reading text.
+- Word-level color coding.
+- Number of clicks per word.
+- Hover tooltip.
+- Difficulty indicators.
+- Student and lesson information.
+
+Use the actual `difficult_words` and session data wherever available.
+
+### Session analytics
+
+- Reading duration.
+- Blinks.
+- Distractions.
+- Yawns/fatigue indicators if available.
+- Attention heatmap.
+- XP and rewards.
+- Session history.
+
+### Pedagogical report
+
+Display:
+
+- Observation.
+- Analysis.
+- Personalized recommendation.
+- Reading time.
+- Rewards.
+- Attention indicators.
+
+## C. Students
+
+- Student list.
+- Search.
+- Student profiles.
+- Reading history.
+- Progress overview.
+- Difficult words.
+- Individual reports.
+
+The teacher portal should look professional, clear and suitable for real classroom use.
+
+---
+
+# 14. HANDWRITING SCANNER — OCR
+
+Create a complete handwriting scanning page.
+
+Workflow:
+
+1. Upload an image or capture a photo.
+2. Display image preview.
+3. Allow crop and rotation if possible.
+4. Improve image readability where possible.
+5. Send the image to `POST /api/ocr/handwriting`.
+6. Receive recognized text.
+7. Allow the user to edit the extracted text.
+8. Choose Arabic or French.
+9. Send the text directly to the reading interface.
+
+Use Gemini Vision through the existing backend.
+
+Do not expose the Gemini API key in the browser.
+
+Handle OCR errors and low-confidence results clearly.
+
+---
+
+# 15. PEDAGOGICAL TIMER
+
+Create a timer integrated into the reading experience.
+
+Presets:
+
+- 5 minutes.
+- 10 minutes.
+- 15 minutes.
+- 20 minutes.
+- 30 minutes.
+- Custom duration.
+
+Features:
+
+- Start.
+- Pause.
+- Resume.
+- Reset.
+- Countdown.
+- Progress indicator.
+- Completion notification.
+- Optional sound.
+- Integration with reading session duration.
+
+The timer must work correctly when the user changes pages or pauses reading.
+
+Avoid inaccurate duration calculations based only on repeated UI rendering.
+
+---
+
+# 16. AI GUARDIAN — MEDIAPIPE
+
+Preserve the existing MediaPipe FaceLandmarker implementation.
+
+Features:
+
+- Camera permission request.
+- Calibration.
+- Blink tracking.
+- Distraction indicators.
+- Fatigue indicators.
+- Screen proximity indicators.
+- Session event logging.
+
+Use the existing endpoints:
+
+- `POST /api/guardian/events`
+- `GET /api/guardian/events/{nom}`
+- `POST /api/gemini/calibration`
+
+Important:
+
+- Camera processing should happen in the browser where intended.
+- Never activate the camera without user permission.
+- Display clear camera status.
+- Allow the user to stop camera tracking.
+- Avoid presenting indicators as medical diagnoses.
+- Explain that attention and fatigue indicators are estimates, not clinical assessments.
+
+---
+
+# 17. BACKEND API INTEGRATION
+
+The existing backend is FastAPI + SQLite.
+
+The project currently documents 28 endpoints. Treat the following inventory as the expected integration reference, but inspect the actual backend source code and confirm every method, request schema, response schema and permission before implementing the frontend.
+
+## Authentication
+
+- `POST /api/auth/login`
+- `POST /api/auth/register`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `GET /api/users`
+
+## Lessons
+
+- `GET /api/lessons`
+- `GET /api/lessons/all`
+- `POST /api/lessons`
+- `PUT /api/lessons/{id}`
+- `DELETE /api/lessons/{id}`
+- `POST /api/lessons/update_text`
+- `POST /api/lessons/by_title`
+
+## Sessions and tracking
+
+- `POST /api/sessions`
+- `GET /api/sessions/{nom}`
+- `POST /api/difficult-words`
+- `GET /api/difficult-words/{nom}`
+
+## Settings and gamification
+
+- `GET /api/settings/{nom}`
+- `POST /api/settings`
+- `GET /api/gamification/{nom}`
+- `POST /api/gamification`
+
+## TTS
+
+- `POST /api/tts`
+
+## Gemini
+
+- `POST /api/gemini/story`
+- `POST /api/gemini/evaluate`
+- `POST /api/gemini/bilan`
+- `POST /api/gemini/calibration`
+
+## Guardian
+
+- `POST /api/guardian/events`
+- `GET /api/guardian/events/{nom}`
+
+## OCR
+
+- `POST /api/ocr/handwriting`
+
+### Integration rules
+
+- Create a centralized Axios API client.
+- Use environment variables for the backend URL.
+- Define TypeScript interfaces for every API response.
+- Implement loading and error states.
+- Handle session expiration.
+- Handle network failures.
+- Never assume request or response fields.
+- Inspect the real FastAPI code before implementing each service.
+- Do not silently change existing backend contracts.
+- Do not create fake API responses to make the interface appear functional.
+- Do not replace real backend functionality with localStorage.
+
+If an endpoint is missing or its contract differs, document the issue and propose the smallest compatible backend change.
+
+---
+
+# 18. DATABASE AND DATA MODEL
+
+The existing SQLite database contains seven tables:
+
+| Table | Purpose |
+|---|---|
+| `users` | Users, roles and password hashes |
+| `lessons` | Reading lessons and questions |
+| `sessions` | Reading session metrics |
+| `settings` | Eye-tracking and distraction settings |
+| `difficult_words` | Words that children struggle with |
+| `gamification` | XP, coins, hearts and skins |
+| `guardian_events` | Attention and fatigue-related events |
+
+Do not redesign or migrate the database unnecessarily.
+
+Inspect `database.py` and the actual SQLite schema before mapping data.
+
+Ensure all frontend data structures match the backend.
+
+---
+
+# 19. INTERNATIONALIZATION — FRENCH AND ARABIC
+
+Implement full French and Arabic support using i18next.
+
+Requirements:
+
+- French LTR.
+- Arabic RTL.
+- Language switcher.
+- Translated navigation.
+- Translated buttons and messages.
+- Translated forms and validation.
+- Translated dashboards.
+- Arabic-compatible typography.
+- Correct text alignment.
+- Correct icon and layout direction.
+- No mixed-language interface.
+
+Persist the selected language.
+
+Do not translate user-generated lesson content automatically unless explicitly requested.
+
+---
+
+# 20. RESPONSIVE DESIGN
+
+The application must work on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Smartphone.
+
+Test these viewport widths:
+
+- 320px.
+- 375px.
+- 768px.
+- 1024px.
+- 1440px.
+
+Requirements:
+
+- Responsive sidebar.
+- Mobile navigation.
+- Responsive tables.
+- Responsive charts.
+- Touch-friendly buttons.
+- No horizontal overflow.
+- Comfortable reading layout on small screens.
+- Correct RTL behavior on every screen size.
+
+Do not simply shrink the desktop layout. Design mobile experiences deliberately.
+
+---
+
+# 21. SECURITY AND PRODUCTION QUALITY
+
+Audit the existing backend before deployment.
+
+Pay particular attention to:
+
+- Authentication.
+- Role permissions.
+- Password hashing.
+- Session security.
+- User data exposure.
+- API key handling.
+- SQL injection.
+- XSS.
+- CORS.
+- Input validation.
+- File upload validation.
+- OCR image handling.
+
+Never expose password hashes or API keys to the frontend.
+
+Do not use hardcoded demonstration credentials in production.
+
+Development test accounts must be clearly separated from production accounts.
+
+Protect student information and minimize unnecessary exposure of camera-derived data.
+
+Use HTTPS in production.
+
+---
+
+# 22. TESTING AND ACCEPTANCE CRITERIA
+
+Test every page and every important workflow.
+
+### Authentication
+
+- Login.
+- Registration.
+- Logout.
+- Role permissions.
+- Session restoration.
+
+### Child
+
+- Open lessons.
+- Start reading.
+- Generate AI story.
+- Earn XP and coins.
+- Change mascot skin.
+
+### Reader
+
+- Play and pause TTS.
+- Word highlighting.
+- Six reading modes.
+- Six dyslexia tools.
+- Arabic and French.
+- Timer.
+- Finish session.
+- Save session.
+
+### Parent
+
+- Search child.
+- Load KPIs.
+- Display charts.
+- View history.
+- View difficult words.
+
+### Teacher
+
+- Create lesson.
+- Edit lesson.
+- Delete lesson.
+- View students.
+- Display heatmap.
+- View reports.
+
+### OCR
+
+- Upload image.
+- Call OCR endpoint.
+- Display recognized text.
+- Edit text.
+- Send to reader.
+
+### Camera
+
+- Request permission.
+- Calibrate.
+- Track available indicators.
+- Stop tracking.
+- Save relevant events.
+
+### Technical
+
+- No TypeScript errors.
+- No major console errors.
+- No broken routes.
+- No missing assets.
+- No fake data in production.
+- No exposed secrets.
+- Responsive layouts validated.
+- Backend integration verified.
+
+---
+
+# 23. DEPLOYMENT
+
+Prepare the application for production.
+
+The existing backend uses FastAPI and SQLite.
+
+The expected production architecture is:
+
+- React frontend built with Vite.
+- Nginx serving the frontend.
+- FastAPI running through Uvicorn.
+- SQLite with persistent storage.
+- HTTPS using Certbot.
+- Environment variables stored securely.
+- Automatic database backups.
+- Logs and error monitoring.
+
+The frontend and backend must work under the same domain or a correctly configured API subdomain.
+
+Provide:
+
+- Production build instructions.
+- Backend deployment instructions.
+- Nginx configuration.
+- Environment variable documentation.
+- Database backup instructions.
+- Deployment and rollback instructions.
+
+Do not assume that a successful local build means production is ready.
+
+---
+
+# 24. REQUIRED WORKING METHOD
+
+Work in the following order.
+
+### Phase 1 — Inspect
+
+- Inspect the existing repository.
+- Inspect the actual FastAPI endpoints.
+- Inspect the database schema.
+- Inspect the current frontend.
+- Inspect the official LUNOO website.
+- Inspect the supplied logo and brand guideline.
+- Identify all original icons and visual assets.
+- Create an audit report.
+
+Do not begin by deleting or rewriting existing code.
+
+### Phase 2 — Design system
+
+- Extract website design tokens.
+- Implement official colors.
+- Integrate the logo.
+- Reuse original icons.
+- Create typography rules.
+- Create reusable components.
+- Validate the visual direction before building all pages.
+
+### Phase 3 — Core application
+
+- Implement routing.
+- Implement authentication.
+- Implement shared layouts.
+- Implement role-based access.
+- Connect the real API.
+
+### Phase 4 — Portals
+
+- Landing page.
+- Child portal.
+- Reader.
+- Parent portal.
+- Teacher portal.
+- OCR scanner.
+
+### Phase 5 — Functional integration
+
+- Gemini.
+- TTS.
+- MediaPipe.
+- Timer.
+- Gamification.
+- Analytics.
+- Heatmap.
+
+### Phase 6 — Quality and delivery
+
+- Functional testing.
+- Responsive testing.
+- Arabic RTL testing.
+- Security review.
+- Performance optimization.
+- Production deployment documentation.
+
+---
+
+# 25. FINAL DELIVERABLES
+
+Deliver:
+
+1. Complete React 19 + TypeScript application.
+2. Full implementation of all defined pages.
+3. Reusable LUNOO design system.
+4. Correct official logo integration.
+5. Consistent original icon system.
+6. Full French and Arabic support.
+7. Real FastAPI integration.
+8. Functional reading interface.
+9. Functional parent and teacher dashboards.
+10. Word-level reading heatmap.
+11. OCR scanner integration.
+12. Timer.
+13. MediaPipe integration.
+14. Gamification integration.
+15. Responsive desktop, tablet and mobile layouts.
+16. Testing report.
+17. Backend integration report.
+18. Production deployment guide.
+
+## FINAL NON-NEGOTIABLE RULES
+
+- The official LUNOO brand identity takes priority over generic UI trends.
+- The reference website is the visual source of truth.
+- Reuse the original icons and SVG assets whenever possible.
+- Use the uploaded logo, not a recreated substitute.
+- Do not invent colors or visual elements that conflict with the brand.
+- Do not remove existing features.
+- Do not create a static mockup.
+- Do not use fake data to simulate backend functionality.
+- Do not expose secrets.
+- Do not claim that a feature works until it has been tested.
+- Keep the code clean, modular, typed and maintainable.
+
+**The final result must look and feel like the official LUNOO product, with a coherent visual identity, a polished child-friendly experience, professional parent and teacher portals, and real integration with the existing FastAPI backend.**

@@ -1,0 +1,126 @@
+import sqlite3
+from passlib.context import CryptContext
+
+DB_NAME = "lunoo.db"
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            role TEXT DEFAULT 'parent',
+            nom_parent TEXT,
+            nom_enfant TEXT,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS lessons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            niveau TEXT DEFAULT '1',
+            titre TEXT NOT NULL,
+            texte TEXT NOT NULL,
+            image_url TEXT DEFAULT '',
+            q_question TEXT DEFAULT '',
+            q_choix1 TEXT DEFAULT '',
+            q_choix2 TEXT DEFAULT '',
+            q_reponse TEXT DEFAULT ''
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nom_eleve TEXT,
+            matricule TEXT,
+            titre_lecon TEXT,
+            temps_secondes INTEGER,
+            blinks INTEGER,
+            distractions INTEGER,
+            heatmap_json TEXT,
+            date_session TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS settings (
+            nom_eleve TEXT PRIMARY KEY,
+            seuil_yeux INTEGER DEFAULT 50,
+            tolerance_dist INTEGER DEFAULT 20
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS difficult_words (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nom_eleve TEXT NOT NULL,
+            matricule TEXT DEFAULT '',
+            mot TEXT NOT NULL,
+            titre_lecon TEXT DEFAULT '',
+            date_enregistrement TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS gamification (
+            nom_eleve TEXT PRIMARY KEY,
+            xp INTEGER DEFAULT 0,
+            coins INTEGER DEFAULT 0,
+            hearts INTEGER DEFAULT 3,
+            unlocked_skins TEXT DEFAULT '["none"]',
+            active_skin TEXT DEFAULT 'none',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS guardian_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nom_eleve TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            details TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("SELECT COUNT(*) FROM lessons")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO lessons (niveau, titre, texte, q_question, q_choix1, q_choix2, q_reponse)
+            VALUES ('1', 'الدرس الأول', 'مرحباً بكم في تطبيق لونو للقراءة الذكية.', 'ما اسم التطبيق؟', 'لونو', 'كتاب', 'لونو')
+        """)
+        cursor.execute("""
+            INSERT INTO lessons (niveau, titre, texte, q_question, q_choix1, q_choix2, q_reponse)
+            VALUES ('1', 'Le petit chat', 'Le petit chat dort sur le tapis doux. Il rêve de papillons bleus.', 'Où dort le petit chat ?', 'Sur le tapis', 'Dans le jardin', 'Sur le tapis')
+        """)
+
+    # Seed default demo accounts with proper bcrypt hashes if they don't exist
+    demo_accounts = [
+        ("admin", "Admin LUNOO", "Admin", "admin@lunoo.local", "admin1234"),
+        ("teacher", "Professeur LUNOO", "Classe A", "teacher@lunoo.local", "teacher1234"),
+        ("parent", "Parent Démo", "Enfant", "parent@lunoo.local", "parent1234"),
+        ("child", "Parent Démo", "Enfant", "enfant@lunoo.local", "enfant1234"),
+    ]
+    for role, nom_parent, nom_enfant, email, raw_pw in demo_accounts:
+        cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
+        if not cursor.fetchone():
+            cursor.execute(
+                "INSERT INTO users (role, nom_parent, nom_enfant, email, password_hash) VALUES (?, ?, ?, ?, ?)",
+                (role, nom_parent, nom_enfant, email, pwd_context.hash(raw_pw)),
+            )
+
+    conn.commit()
+    conn.close()

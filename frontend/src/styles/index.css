@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --lunoo-primary: #2A46E6;
+    --lunoo-secondary: #3B6CFF;
+    --lunoo-accent: #6B5BFF;
+    --lunoo-warmth: #FF8E7A;
+    --lunoo-highlight: #FFC629;
+    --lunoo-calm: #BDEAC7;
+    --lunoo-bg: #FFF8E9;
+    --lunoo-surface: #FFFFFF;
+    --lunoo-text-dark: #1D2445;
+    --lunoo-text-secondary: #5D6485;
+    --lunoo-border: #E6E1D6;
+
+    --shadow-neu: 6px 6px 16px rgba(29, 36, 69, 0.06), -4px -4px 12px rgba(255, 255, 255, 0.8);
+    --shadow-neu-sm: 3px 3px 8px rgba(29, 36, 69, 0.05), -2px -2px 6px rgba(255, 255, 255, 0.7);
+    --shadow-neu-lg: 10px 10px 30px rgba(29, 36, 69, 0.08), -6px -6px 20px rgba(255, 255, 255, 0.9);
+    --shadow-neu-inset: inset 2px 2px 6px rgba(29, 36, 69, 0.06), inset -2px -2px 6px rgba(255, 255, 255, 0.5);
+  }
+
+  body {
+    font-family: 'Quicksand', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
+    background-color: var(--lunoo-bg);
+    color: var(--lunoo-text-dark);
+  }
+
+  [dir="rtl"] body,
+  [dir="rtl"] {
+    font-family: 'Cairo', 'Noto Sans Arabic', 'Quicksand', system-ui, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Aristotelica Pro', 'Quicksand', 'Cairo', sans-serif;
+}
+
+.font-arabic {
+  font-family: 'Cairo', 'Noto Sans Arabic', sans-serif;
+}
+
+.font-dyslexic {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', 'Quicksand', 'Cairo', sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* ========= Neumorphic cards ========= */
+.lunoo-card {
+  background: var(--lunoo-surface);
+  border: 1px solid var(--lunoo-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-neu);
+}
+
+.lunoo-card-soft {
+  background: var(--lunoo-bg);
+  border: 1px solid var(--lunoo-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-neu-sm);
+}
+
+.lunoo-card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.lunoo-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-neu-lg);
+}
+
+.lunoo-card-inset {
+  background: var(--lunoo-bg);
+  border-radius: 16px;
+  box-shadow: var(--shadow-neu-inset);
+  border: 1px solid rgba(230, 225, 214, 0.5);
+}
+
+/* ========= Yellow marker highlight ========= */
+.lunoo-highlight {
+  background: linear-gradient(to top, var(--lunoo-highlight) 40%, transparent 40%);
+  padding: 0 4px;
+}
+
+.lunoo-highlight-full {
+  background-color: var(--lunoo-highlight);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* ========= Section badge ========= */
+.lunoo-section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(238, 242, 255, 0.8);
+  border: 1px solid rgba(207, 217, 255, 0.6);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--lunoo-primary);
+}
+
+/* ========= Decorative background shapes ========= */
+.lunoo-deco-circle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.lunoo-deco-yellow {
+  background: linear-gradient(135deg, #FFC629, #FFD966);
+  opacity: 0.3;
+}
+.lunoo-deco-purple {
+  background: linear-gradient(135deg, #EEF2FF, #D5CDFF);
+  opacity: 0.4;
+}
+
+/* ========= Feature icon containers ========= */
+.lunoo-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-neu-sm);
+}
+.lunoo-icon-box-primary { background: #EEF2FF; color: #2A46E6; }
+.lunoo-icon-box-success { background: #E9F9ED; color: #1f6b56; }
+.lunoo-icon-box-warning { background: #FFF5D6; color: #7a5811; }
+.lunoo-icon-box-danger  { background: #FFEDE9; color: #9e3320; }
+.lunoo-icon-box-accent  { background: #F0EDFF; color: #6B5BFF; }
+
+/* ========= Feature tab preview frame ========= */
+.lunoo-preview-frame {
+  background: var(--lunoo-surface);
+  border: 1px solid var(--lunoo-border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-neu-lg);
+  overflow: hidden;
+  position: relative;
+}
+.lunoo-preview-frame::before {
+  content: '';
+  display: flex;
+  gap: 6px;
+  padding: 12px 16px 8px;
+}
+.lunoo-preview-dots {
+  display: flex;
+  gap: 6px;
+  padding: 12px 16px 0;
+}
+.lunoo-preview-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.lunoo-preview-dots span:nth-child(1) { background: #FF8E7A; }
+.lunoo-preview-dots span:nth-child(2) { background: #FFC629; }
+.lunoo-preview-dots span:nth-child(3) { background: #BDEAC7; }
+
+/* ========= Typography enrichment ========= */
+.typo-article { color: #2A46E6; font-weight: 700; }
+.typo-vowel { color: #d96b6b; font-weight: 600; }
+.typo-shadda { color: #e84393; font-weight: 700; font-size: 1.1em; }
+
+/* ========= Paint mode ========= */
+.paint-word-hidden {
+  background: #1D2445;
+  color: transparent;
+  border-radius: 8px;
+  padding: 0 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.paint-word-hidden:hover {
+  background: #2A46E6;
+}
+
+/* ========= Voice control animation ========= */
+@keyframes pulse-recording {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.voice-pulse {
+  animation: pulse-recording 1s ease-in-out infinite;
+}
+
+/* ========= Smooth glass header ========= */
+.lunoo-header {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-bottom: 1px solid rgba(230, 225, 214, 0.6);
+}
+
+/* ========= Gradient text ========= */
+.lunoo-gradient-text {
+  background: linear-gradient(135deg, #2A46E6 0%, #6B5BFF 50%, #3B6CFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ========= Animated entrance ========= */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.lunoo-fade-in {
+  animation: fade-in-up 0.5s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
