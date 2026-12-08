@@ -42,9 +42,10 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
     blinkSamplesRef.current = [];
     distSamplesRef.current = [];
     setAutoCalibRunning(true);
-    setAutoCalibCountdown(3);
+    const duration = 5;
+    setAutoCalibCountdown(duration);
 
-    let count = 3;
+    let count = duration;
     const timer = setInterval(() => {
       count--;
       setAutoCalibCountdown(count);
@@ -53,14 +54,20 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
         setAutoCalibRunning(false);
         const blinks = blinkSamplesRef.current;
         const dists = distSamplesRef.current;
-        if (blinks.length > 0) {
-          const avgBlink = blinks.reduce((a, b) => a + b, 0) / blinks.length;
-          const idealBlink = Math.max(30, Math.min(80, Math.round(avgBlink + 35)));
+        if (blinks.length >= 3) {
+          const sorted = [...blinks].sort((a, b) => a - b);
+          const trimmed = sorted.slice(
+            Math.floor(sorted.length * 0.1),
+            Math.ceil(sorted.length * 0.9)
+          );
+          const avgBlink = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+          const idealBlink = Math.max(30, Math.min(80, Math.round(avgBlink + 25)));
           onChangeBlink(idealBlink);
         }
-        if (dists.length > 0) {
-          const maxDist = Math.max(...dists);
-          const idealDist = Math.max(10, Math.min(50, Math.ceil(maxDist * 1.5) + 5));
+        if (dists.length >= 3) {
+          const sorted = [...dists].sort((a, b) => a - b);
+          const p90 = sorted[Math.floor(sorted.length * 0.9)];
+          const idealDist = Math.max(10, Math.min(50, Math.ceil(p90 * 1.3) + 5));
           onChangeDist(idealDist);
         }
       }
@@ -85,7 +92,7 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
           onClick={startAutoCalib}
           disabled={autoCalibRunning}
         >
-          {autoCalibRunning ? `Analyse... ${autoCalibCountdown}s` : '🎯 Calibration automatique (3s)'}
+          {autoCalibRunning ? `Analyse... ${autoCalibCountdown}s` : `Calibration automatique (5s)`}
         </Button>
 
         <div className="space-y-2">

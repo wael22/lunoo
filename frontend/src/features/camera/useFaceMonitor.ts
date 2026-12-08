@@ -74,9 +74,9 @@ export function useFaceMonitor(options: {
           landmarkerRef.current = fl;
           setMetrics((m) => ({ ...m, isLoaded: true }));
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setMetrics((m) => ({ ...m, isLoaded: false }));
+          setMetrics((m) => ({ ...m, isLoaded: false, cameraError: 'AI model failed to load' }));
         }
       }
     })();
@@ -101,14 +101,27 @@ export function useFaceMonitor(options: {
       setMetrics((m) => ({ ...m, cameraError: 'Camera API unavailable' }));
       return;
     }
+    if (!landmarkerRef.current) {
+      setMetrics((m) => ({ ...m, cameraError: 'AI model not loaded yet' }));
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
       setMetrics((m) => ({ ...m, cameraActive: true, cameraError: null }));
+
+      const waitForVideo = () => new Promise<void>((resolve) => {
+        const check = () => {
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play().then(resolve).catch(resolve);
+          } else {
+            requestAnimationFrame(check);
+          }
+        };
+        check();
+      });
+      await waitForVideo();
 
       const loop = () => {
         const video = videoRef.current;

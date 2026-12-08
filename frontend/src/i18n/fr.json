@@ -221,7 +221,9 @@
       "tooClose": "Recule un peu, tes yeux sont trop près de l'écran.",
       "distracted": "Attention : regarde l'écran pour continuer.",
       "fatigue": "Tu sembles fatigué(e), faisons une petite pause !",
-      "unavailable": "Caméra indisponible ou permission refusée."
+      "unavailable": "Caméra indisponible ou permission refusée.",
+      "loading": "Chargement du modèle IA de détection...",
+      "modelError": "Le modèle IA n'a pas pu être chargé."
     },
     "timer": {
       "title": "Minuteur",

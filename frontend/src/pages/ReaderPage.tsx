@@ -1496,28 +1496,29 @@ export const ReaderPage: React.FC = () => {
               </button>
 
               {metrics.cameraActive && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setCalibOpen(true)}
-                    className="w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    {t('reader.camera.calibrate')}
-                  </button>
-                  <div className="rounded-xl overflow-hidden">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="w-full rounded-xl scale-x-[-1]"
-                    />
-                    {metrics.cameraError && (
-                      <p className="text-[10px] text-red-200 mt-1">{t('reader.camera.unavailable')}</p>
-                    )}
-                  </div>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setCalibOpen(true)}
+                  className="w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  {t('reader.camera.calibrate')}
+                </button>
+              )}
+              <div className={`rounded-xl overflow-hidden ${metrics.cameraActive ? '' : 'hidden'}`}>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full rounded-xl scale-x-[-1]"
+                />
+              </div>
+              {!metrics.isLoaded && !metrics.cameraActive && (
+                <p className="text-[10px] opacity-60 text-center">{t('reader.camera.loading')}</p>
+              )}
+              {metrics.cameraError && (
+                <p className="text-[10px] text-red-200 mt-1">{t('reader.camera.unavailable')}</p>
               )}
             </div>
 
