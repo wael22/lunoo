@@ -60,32 +60,30 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
         clearInterval(countdownTimer);
         clearInterval(sampleInterval);
         setAutoCalibRunning(false);
-        const blinks = blinkSamplesRef.current.filter((v) => v > 0);
-        const dists = distSamplesRef.current.filter((v) => v > 0);
+        const blinks = blinkSamplesRef.current;
+        const dists = distSamplesRef.current;
 
-        if (blinks.length >= 3) {
+        if (blinks.length >= 5) {
           const sorted = [...blinks].sort((a, b) => a - b);
-          const trimmed = sorted.slice(
-            Math.floor(sorted.length * 0.1),
-            Math.ceil(sorted.length * 0.9)
-          );
-          const avgBlink = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
-          const idealBlink = Math.max(20, Math.min(80, Math.round(avgBlink + 20)));
+          const p95idx = Math.floor(sorted.length * 0.95);
+          const p95 = sorted[Math.min(p95idx, sorted.length - 1)];
+          const idealBlink = Math.max(20, Math.min(80, Math.round(p95 + (100 - p95) * 0.3)));
+          console.log('[Calibration] Blink:', { samples: blinks.length, p95, idealBlink });
           onChangeBlink(idealBlink);
         }
-        if (dists.length >= 3) {
+        if (dists.length >= 5) {
           const sorted = [...dists].sort((a, b) => a - b);
-          const p90 = sorted[Math.floor(sorted.length * 0.9)];
-          const idealDist = Math.max(10, Math.min(50, Math.ceil(p90 * 1.3) + 5));
+          const p95idx = Math.floor(sorted.length * 0.95);
+          const p95 = sorted[Math.min(p95idx, sorted.length - 1)];
+          const idealDist = Math.max(10, Math.min(50, Math.round(Math.max(p95 * 3, p95 + 12))));
+          console.log('[Calibration] Dist:', { samples: dists.length, p95, idealDist });
           onChangeDist(idealDist);
         }
 
-        if (blinks.length < 3 && dists.length < 3) {
-          console.warn('[Calibration] Not enough non-zero samples:', {
-            blinkTotal: blinkSamplesRef.current.length,
-            blinkNonZero: blinks.length,
-            distTotal: distSamplesRef.current.length,
-            distNonZero: dists.length,
+        if (blinks.length < 5 || dists.length < 5) {
+          console.warn('[Calibration] Not enough samples:', {
+            blinkCount: blinks.length,
+            distCount: dists.length,
           });
         }
       }
