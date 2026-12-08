@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause, Play, RotateCcw, Timer as TimerIcon } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 
 const PRESETS = [5, 10, 15, 20, 30];
 
@@ -18,7 +17,9 @@ export const ReadingTimer: React.FC<ReadingTimerProps> = ({ onComplete, resetKey
   const [isRunning, setIsRunning] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [finishedBanner, setFinishedBanner] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const intervalRef = useRef<number | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (resetKey !== undefined && resetKey > 0) {
@@ -28,8 +29,18 @@ export const ReadingTimer: React.FC<ReadingTimerProps> = ({ onComplete, resetKey
     }
   }, [resetKey, selectedMinutes]);
 
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [dropdownOpen]);
+
   const totalSeconds = selectedMinutes * 60;
-  const progress = totalSeconds > 0 ? Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100) : 0;
 
   useEffect(() => {
     if (!isRunning) {
@@ -85,93 +96,104 @@ export const ReadingTimer: React.FC<ReadingTimerProps> = ({ onComplete, resetKey
   const secs = secondsLeft % 60;
 
   return (
-    <div className="bg-white border border-[#E6E1D6] rounded-2xl p-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-display font-bold text-sm text-[#1D2445]">
-          <TimerIcon className="w-4 h-4 text-[#2A46E6]" />
-          <span>{t('reader.timer.title')}</span>
-        </div>
-        <span className="font-mono text-lg font-extrabold text-[#2A46E6]">
-          {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-        </span>
-      </div>
-
-      <div className="h-2 rounded-full bg-[#EEF2FF] overflow-hidden">
-        <div
-          className="h-full bg-[#BDEAC7] transition-all duration-500"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {PRESETS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => selectPreset(p)}
-            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
-              selectedMinutes === p
-                ? 'bg-[#2A46E6] text-white'
-                : 'bg-[#FFF8E9] text-[#5D6485] hover:bg-[#EEF2FF]'
-            }`}
-          >
-            {p}m
-          </button>
-        ))}
-      </div>
-
-      <div className="flex gap-1.5">
-        <input
-          type="number"
-          min={1}
-          max={120}
-          value={customMinutes}
-          onChange={(e) => setCustomMinutes(e.target.value)}
-          placeholder={t('reader.timer.custom')}
-          className="flex-1 h-8 px-2.5 text-xs rounded-xl border border-[#E6E1D6] bg-white"
-        />
-        <Button type="button" size="sm" variant="outline" onClick={applyCustom} className="h-8 text-xs px-2.5">
-          OK
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Button
+    <div ref={wrapperRef} className="relative">
+      {/* Compact top-bar display */}
+      <div className="flex items-center gap-1.5">
+        <button
           type="button"
-          size="sm"
-          variant={isRunning ? 'warning' : 'primary'}
+          onClick={() => setDropdownOpen((o) => !o)}
+          className="flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E6E1D6] bg-white hover:bg-[#EEF2FF] transition cursor-pointer"
+        >
+          <TimerIcon className="w-3.5 h-3.5 text-[#2A46E6]" />
+          <span className="font-mono text-sm font-extrabold text-[#2A46E6]">
+            {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+          </span>
+          <span className="text-[11px] text-[#5D6485] font-semibold">/ {selectedMinutes} min</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             setFinishedBanner(false);
             setIsRunning((r) => !r);
           }}
-          className="flex-1 h-9"
+          className={`h-9 w-9 flex items-center justify-center rounded-xl border transition cursor-pointer ${
+            isRunning
+              ? 'border-[#FFC629] bg-[#FFF8E9] hover:bg-[#FFE9A0]'
+              : 'border-[#E6E1D6] bg-white hover:bg-[#EEF2FF]'
+          }`}
         >
-          {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          <span>{isRunning ? t('reader.pause') : t('reader.resume')}</span>
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => selectPreset(selectedMinutes)}
-          className="h-9 px-3"
-          aria-label="Reset timer"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </Button>
-        <button
-          type="button"
-          onClick={() => setSoundEnabled((s) => !s)}
-          className="h-9 px-2.5 rounded-xl border border-[#E6E1D6] text-xs cursor-pointer"
-          title="Sound"
-        >
-          {soundEnabled ? '🔔' : '🔕'}
+          {isRunning ? (
+            <Pause className="w-4 h-4 text-[#E6960A]" />
+          ) : (
+            <Play className="w-4 h-4 text-[#2A46E6]" />
+          )}
         </button>
       </div>
 
-      {finishedBanner && (
-        <div className="p-2.5 rounded-xl bg-[#E9F9ED] text-[#1f6b56] text-xs font-bold text-center">
-          {t('reader.timer.finished')}
+      {/* Dropdown settings panel */}
+      {dropdownOpen && (
+        <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-[#E6E1D6] rounded-2xl p-3.5 shadow-lg z-50 space-y-3">
+          {finishedBanner && (
+            <div className="p-2 rounded-xl bg-[#E9F9ED] text-[#1f6b56] text-xs font-bold text-center">
+              {t('reader.timer.finished')}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5">
+            {PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => selectPreset(p)}
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  selectedMinutes === p
+                    ? 'bg-[#2A46E6] text-white'
+                    : 'bg-[#FFF8E9] text-[#5D6485] hover:bg-[#EEF2FF]'
+                }`}
+              >
+                {p}m
+              </button>
+            ))}
+          </div>
+
+          <div className="flex gap-1.5">
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={customMinutes}
+              onChange={(e) => setCustomMinutes(e.target.value)}
+              placeholder={t('reader.timer.custom')}
+              className="flex-1 h-8 px-2.5 text-xs rounded-xl border border-[#E6E1D6] bg-white"
+            />
+            <button
+              type="button"
+              onClick={applyCustom}
+              className="h-8 px-2.5 rounded-xl border border-[#E6E1D6] text-xs font-bold hover:bg-[#EEF2FF] transition cursor-pointer"
+            >
+              OK
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => selectPreset(selectedMinutes)}
+              className="flex items-center gap-1.5 h-8 px-3 rounded-xl border border-[#E6E1D6] text-xs font-bold hover:bg-[#EEF2FF] transition cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="h-8 px-2.5 rounded-xl border border-[#E6E1D6] text-xs cursor-pointer hover:bg-[#EEF2FF] transition"
+              title="Sound"
+            >
+              {soundEnabled ? '🔔' : '🔕'}
+            </button>
+          </div>
         </div>
       )}
     </div>

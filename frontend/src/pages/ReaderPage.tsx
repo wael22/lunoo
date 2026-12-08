@@ -169,8 +169,9 @@ export const ReaderPage: React.FC = () => {
   const heatmapRef = useRef<Record<string, number>>({});
   const isSequenceRef = useRef(false);
 
-  // Ruler Y position
+  // Ruler / tunnel position
   const [rulerY, setRulerY] = useState(200);
+  const [rulerX, setRulerX] = useState(0.5);
   const [rulerPinned, setRulerPinned] = useState(false);
 
   // Paint mode (interactive word hiding)
@@ -783,6 +784,8 @@ export const ReaderPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <ReadingTimer onComplete={() => finishSession()} resetKey={timerResetKey} />
+
           {isPlayingAll && (
             <button
               type="button"
@@ -857,14 +860,29 @@ export const ReaderPage: React.FC = () => {
               <div
                 dir={isArabicText ? 'rtl' : 'ltr'}
                 onMouseMove={(e) => {
-                  if (rulerEnabled && !rulerPinned) {
+                  if ((rulerEnabled || tunnelEnabled) && !rulerPinned) {
                     const rect = e.currentTarget.getBoundingClientRect();
                     setRulerY(e.clientY - rect.top);
+                    setRulerX((e.clientX - rect.left) / rect.width);
+                  }
+                }}
+                onTouchMove={(e) => {
+                  if ((rulerEnabled || tunnelEnabled) && !rulerPinned && e.touches[0]) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setRulerY(e.touches[0].clientY - rect.top);
+                    setRulerX((e.touches[0].clientX - rect.left) / rect.width);
                   }
                 }}
                 onMouseUp={() => { isPaintingRef.current = false; }}
-                onClick={() => {
-                  if (rulerEnabled) setRulerPinned((p) => !p);
+                onClick={(e) => {
+                  if (rulerEnabled || tunnelEnabled) {
+                    if (tunnelEnabled && !rulerEnabled) {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setRulerY(e.clientY - rect.top);
+                      setRulerX((e.clientX - rect.left) / rect.width);
+                    }
+                    setRulerPinned((p) => !p);
+                  }
                 }}
                 className={`relative select-text ${dyslexicFont ? 'font-dyslexic' : isArabicText ? 'font-arabic' : ''} ${
                   metrics.isTooClose ? 'blur-[2px]' : ''
@@ -884,9 +902,9 @@ export const ReaderPage: React.FC = () => {
 
                 {tunnelEnabled && (
                   <div
-                    className="pointer-events-none absolute inset-0"
+                    className="pointer-events-none absolute inset-0 transition-[background] duration-75"
                     style={{
-                      background: `radial-gradient(circle 160px at 50% ${rulerY}px, transparent 60%, rgba(41,41,67,0.55) 100%)`,
+                      background: `radial-gradient(circle 160px at ${rulerX * 100}% ${rulerY}px, transparent 60%, rgba(41,41,67,0.55) 100%)`,
                     }}
                   />
                 )}
@@ -1451,9 +1469,6 @@ export const ReaderPage: React.FC = () => {
                 <span className="text-sm font-semibold">{t('reader.voiceLabel')}</span>
               </button>
             </div>
-
-            {/* Reading Timer */}
-            <ReadingTimer onComplete={() => finishSession()} resetKey={timerResetKey} />
 
             {/* AI Guardian Card */}
             <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-[#2A46E6] to-[#6B5BFF] p-4 text-white space-y-3">
