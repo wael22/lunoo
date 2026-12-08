@@ -29,31 +29,40 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
   const { t } = useTranslation();
   const [autoCalibRunning, setAutoCalibRunning] = useState(false);
   const [autoCalibCountdown, setAutoCalibCountdown] = useState(0);
+  const [sampleCount, setSampleCount] = useState(0);
   const blinkSamplesRef = useRef<number[]>([]);
   const distSamplesRef = useRef<number[]>([]);
+  const liveBlinkRef = useRef(liveBlinkScore);
+  const liveDistRef = useRef(liveDistScore);
 
-  useEffect(() => {
-    if (!autoCalibRunning) return;
-    blinkSamplesRef.current.push(liveBlinkScore);
-    distSamplesRef.current.push(liveDistScore);
-  }, [autoCalibRunning, liveBlinkScore, liveDistScore]);
+  liveBlinkRef.current = liveBlinkScore;
+  liveDistRef.current = liveDistScore;
 
   const startAutoCalib = useCallback(() => {
     blinkSamplesRef.current = [];
     distSamplesRef.current = [];
+    setSampleCount(0);
     setAutoCalibRunning(true);
     const duration = 5;
     setAutoCalibCountdown(duration);
 
+    const sampleInterval = setInterval(() => {
+      blinkSamplesRef.current.push(liveBlinkRef.current);
+      distSamplesRef.current.push(liveDistRef.current);
+      setSampleCount(blinkSamplesRef.current.length);
+    }, 100);
+
     let count = duration;
-    const timer = setInterval(() => {
+    const countdownTimer = setInterval(() => {
       count--;
       setAutoCalibCountdown(count);
       if (count <= 0) {
-        clearInterval(timer);
+        clearInterval(countdownTimer);
+        clearInterval(sampleInterval);
         setAutoCalibRunning(false);
-        const blinks = blinkSamplesRef.current;
-        const dists = distSamplesRef.current;
+        const blinks = blinkSamplesRef.current.filter((v) => v > 0);
+        const dists = distSamplesRef.current.filter((v) => v > 0);
+
         if (blinks.length >= 3) {
           const sorted = [...blinks].sort((a, b) => a - b);
           const trimmed = sorted.slice(
@@ -61,7 +70,7 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
             Math.ceil(sorted.length * 0.9)
           );
           const avgBlink = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
-          const idealBlink = Math.max(30, Math.min(80, Math.round(avgBlink + 25)));
+          const idealBlink = Math.max(20, Math.min(80, Math.round(avgBlink + 20)));
           onChangeBlink(idealBlink);
         }
         if (dists.length >= 3) {
@@ -70,8 +79,22 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
           const idealDist = Math.max(10, Math.min(50, Math.ceil(p90 * 1.3) + 5));
           onChangeDist(idealDist);
         }
+
+        if (blinks.length < 3 && dists.length < 3) {
+          console.warn('[Calibration] Not enough non-zero samples:', {
+            blinkTotal: blinkSamplesRef.current.length,
+            blinkNonZero: blinks.length,
+            distTotal: distSamplesRef.current.length,
+            distNonZero: dists.length,
+          });
+        }
       }
     }, 1000);
+
+    return () => {
+      clearInterval(countdownTimer);
+      clearInterval(sampleInterval);
+    };
   }, [onChangeBlink, onChangeDist]);
 
   return (
@@ -81,7 +104,10 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
           <div className="p-4 rounded-2xl bg-[#EEF2FF] text-center">
             <div className="text-3xl font-extrabold text-[#2A46E6] mb-1">{autoCalibCountdown}</div>
             <p className="text-xs font-semibold text-[#5D6485]">
-              Reste immobile, regarde l'ecran...
+              {t('reader.camera.calibrateHint', 'Reste immobile, regarde l\'écran...')}
+            </p>
+            <p className="text-[10px] text-[#5D6485] mt-1">
+              {sampleCount} échantillons · Blink: {liveBlinkScore}% · Dist: {liveDistScore}
             </p>
           </div>
         )}

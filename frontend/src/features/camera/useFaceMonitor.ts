@@ -60,21 +60,31 @@ export function useFaceMonitor(options: {
         const vision = await FilesetResolver.forVisionTasks(
           'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm'
         );
-        const fl = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath:
-              'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-            delegate: 'GPU',
-          },
+        const modelUrl =
+          'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+        const opts = {
           outputFaceBlendshapes: true,
-          runningMode: 'VIDEO',
+          runningMode: 'VIDEO' as const,
           numFaces: 1,
-        });
+        };
+        let fl: FaceLandmarker;
+        try {
+          fl = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+            ...opts,
+          });
+        } catch {
+          fl = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+            ...opts,
+          });
+        }
         if (!cancelled) {
           landmarkerRef.current = fl;
-          setMetrics((m) => ({ ...m, isLoaded: true }));
+          setMetrics((m) => ({ ...m, isLoaded: true, cameraError: null }));
         }
       } catch (err) {
+        console.error('[FaceMonitor] Model load failed:', err);
         if (!cancelled) {
           setMetrics((m) => ({ ...m, isLoaded: false, cameraError: 'AI model failed to load' }));
         }
@@ -216,8 +226,8 @@ export function useFaceMonitor(options: {
                 liveDistScore: Math.round(smoothDist),
               }));
             }
-          } catch {
-            // Frame skip
+          } catch (err) {
+            console.warn('[FaceMonitor] Detection frame error:', err);
           }
         }
         rafRef.current = requestAnimationFrame(loop);
