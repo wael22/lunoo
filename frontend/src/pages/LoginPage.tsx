@@ -41,7 +41,9 @@ export const LoginPage: React.FC = () => {
       const from = (location.state as { from?: string })?.from;
       if (from) {
         navigate(from, { replace: true });
-      } else if (user.role === 'teacher' || user.role === 'admin') {
+      } else if (user.role === 'admin') {
+        navigate('/admin', { replace: true });
+      } else if (user.role === 'teacher') {
         navigate('/teacher', { replace: true });
       } else if (user.role === 'parent') {
         navigate('/parent', { replace: true });

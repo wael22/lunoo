@@ -7,12 +7,16 @@ import {
   BookOpen,
   ChevronDown,
   Clock,
+  Copy,
   Edit3,
   Eye,
+  FolderOpen,
   Menu,
   Plus,
   Search,
+  Send,
   Trash2,
+  UserPlus,
   Users,
   Wand2,
   Zap,
@@ -26,7 +30,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+
 import lunooLogo from '@/assets/lunoo-logo.png';
 
 /* ---------- helpers ---------- */
@@ -64,7 +68,7 @@ export const TeacherPortalPage: React.FC = () => {
   const qc = useQueryClient();
 
   /* --- navigation --- */
-  const [tab, setTab] = useState<'lessons' | 'analytics' | 'students'>('analytics');
+  const [tab, setTab] = useState<'lessons' | 'analytics' | 'students' | 'classes'>('analytics');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   /* --- lessons state --- */
@@ -99,6 +103,12 @@ export const TeacherPortalPage: React.FC = () => {
   /* --- students --- */
   const [studentSearch, setStudentSearch] = useState('');
 
+  /* --- classes --- */
+  const [newClassName, setNewClassName] = useState('');
+  const [addStudentEmail, setAddStudentEmail] = useState('');
+  const [addStudentClassId, setAddStudentClassId] = useState<number | null>(null);
+  const [followEmail, setFollowEmail] = useState('');
+
   /* ==================== queries ==================== */
 
   const { data: lessons = [], isLoading } = useQuery({
@@ -116,6 +126,24 @@ export const TeacherPortalPage: React.FC = () => {
     queryKey: ['teacher-sessions', studentQuery],
     queryFn: () => sessionsService.getStudentSessions(studentQuery),
     enabled: tab === 'analytics' && !!studentQuery.trim(),
+  });
+
+  const { data: classes = [] } = useQuery({
+    queryKey: ['teacher-classes'],
+    queryFn: usersService.getClasses,
+    enabled: tab === 'classes',
+  });
+
+  const { data: followData } = useQuery({
+    queryKey: ['teacher-follow-requests'],
+    queryFn: usersService.getFollowRequests,
+    enabled: tab === 'classes',
+  });
+
+  const { data: myStudents = [] } = useQuery({
+    queryKey: ['teacher-my-students'],
+    queryFn: usersService.getMyStudents,
+    enabled: tab === 'classes',
   });
 
   /* ==================== mutations ==================== */
@@ -138,6 +166,33 @@ export const TeacherPortalPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['admin-lessons'] });
       qc.invalidateQueries({ queryKey: ['lessons'] });
     },
+  });
+
+  const createClassMut = useMutation({
+    mutationFn: (name: string) => usersService.createClass(name),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-classes'] }); setNewClassName(''); },
+  });
+
+  const deleteClassMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteClass(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher-classes'] }),
+  });
+
+  const addStudentMut = useMutation({
+    mutationFn: ({ classId, email }: { classId: number; email: string }) =>
+      usersService.addStudentToClass(classId, email),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-classes'] }); setAddStudentEmail(''); setAddStudentClassId(null); },
+  });
+
+  const removeStudentMut = useMutation({
+    mutationFn: ({ classId, studentId }: { classId: number; studentId: number }) =>
+      usersService.removeStudentFromClass(classId, studentId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher-classes'] }),
+  });
+
+  const sendFollowMut = useMutation({
+    mutationFn: (email: string) => usersService.sendFollowRequest(email),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-follow-requests'] }); qc.invalidateQueries({ queryKey: ['teacher-my-students'] }); setFollowEmail(''); },
   });
 
   /* ==================== actions ==================== */
@@ -228,24 +283,28 @@ export const TeacherPortalPage: React.FC = () => {
     return { fluent, fluentPct: total > 0 ? Math.round((fluent / total) * 100) : 0, hesitations, blocked, total };
   }, [heatmapText, parsedHeatmap]);
 
-  const filteredUsers = users.filter(
-    (u) =>
-      u.nom_enfant?.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      u.nom_parent?.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      u.email?.toLowerCase().includes(studentSearch.toLowerCase()),
-  );
+  const filteredUsers = users
+    .filter((u) => u.role === 'child')
+    .filter(
+      (u) =>
+        u.nom_enfant?.toLowerCase().includes(studentSearch.toLowerCase()) ||
+        u.nom_parent?.toLowerCase().includes(studentSearch.toLowerCase()) ||
+        u.email?.toLowerCase().includes(studentSearch.toLowerCase()),
+    );
 
   /* --- tab config --- */
   const tabMeta: Record<string, { title: string; subtitle: string }> = {
     analytics: { title: t('teacher.navAnalytics'), subtitle: t('teacher.subtitleAnalytics') },
     lessons:   { title: t('teacher.navLessons'),   subtitle: t('teacher.subtitleLessons') },
     students:  { title: t('teacher.navStudents'),  subtitle: t('teacher.subtitleStudents') },
+    classes:   { title: t('classes.title'),         subtitle: t('teacher.subtitleStudents') },
   };
 
   const navItems = [
-    { key: 'lessons' as const,   icon: BookOpen,  label: t('teacher.navLessons') },
-    { key: 'analytics' as const, icon: BarChart3,  label: t('teacher.navAnalytics') },
-    { key: 'students' as const,  icon: Users,      label: t('teacher.navStudents') },
+    { key: 'lessons' as const,   icon: BookOpen,     label: t('teacher.navLessons') },
+    { key: 'analytics' as const, icon: BarChart3,     label: t('teacher.navAnalytics') },
+    { key: 'students' as const,  icon: Users,         label: t('teacher.navStudents') },
+    { key: 'classes' as const,   icon: FolderOpen,    label: t('classes.title') },
   ];
 
   /* ==================== render ==================== */
@@ -320,7 +379,6 @@ export const TeacherPortalPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <LanguageSwitcher />
             {tab === 'lessons' && (
               <Button onClick={openCreate} size="sm">
                 <Plus className="w-4 h-4" />
@@ -744,6 +802,181 @@ export const TeacherPortalPage: React.FC = () => {
               )}
             </div>
           )}
+          {/* ===================== CLASSES ===================== */}
+          {tab === 'classes' && (
+            <div className="space-y-6 max-w-6xl">
+              {/* Create class + Follow request */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Create class */}
+                <Card>
+                  <CardTitle className="mb-4">{t('classes.createClass')}</CardTitle>
+                  <form
+                    onSubmit={(e) => { e.preventDefault(); if (newClassName.trim()) createClassMut.mutate(newClassName.trim()); }}
+                    className="flex gap-2"
+                  >
+                    <Input
+                      value={newClassName}
+                      onChange={(e) => setNewClassName(e.target.value)}
+                      placeholder={t('classes.className')}
+                      className="flex-1"
+                    />
+                    <Button type="submit" size="sm" disabled={createClassMut.isPending}>
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </form>
+                </Card>
+
+                {/* Follow request */}
+                <Card>
+                  <CardTitle className="mb-4">{t('follow.sendRequest')}</CardTitle>
+                  <form
+                    onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+                    className="flex gap-2"
+                  >
+                    <Input
+                      type="email"
+                      value={followEmail}
+                      onChange={(e) => setFollowEmail(e.target.value)}
+                      placeholder={t('follow.emailPlaceholder')}
+                      className="flex-1"
+                    />
+                    <Button type="submit" size="sm" disabled={sendFollowMut.isPending}>
+                      <Send className="w-4 h-4" />
+                    </Button>
+                  </form>
+                  {sendFollowMut.isSuccess && (
+                    <p className="text-xs text-[#1c5c2e] mt-2 font-semibold">{t('follow.requestSent')}</p>
+                  )}
+                </Card>
+              </div>
+
+              {/* My students (accepted follows) */}
+              {myStudents.length > 0 && (
+                <Card>
+                  <CardTitle className="mb-4">{t('follow.myStudents')}</CardTitle>
+                  <div className="flex flex-wrap gap-2">
+                    {myStudents.map((s) => (
+                      <div key={s.id} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E9F9ED] border border-[#BDEAC7]">
+                        <div className="w-7 h-7 rounded-full bg-[#BDEAC7] flex items-center justify-center text-xs font-bold text-[#1c5c2e]">
+                          {s.nom_enfant?.[0]?.toUpperCase() || '?'}
+                        </div>
+                        <span className="text-sm font-semibold text-[#1D2445]">{s.nom_enfant}</span>
+                        <span className="text-xs text-[#5D6485]">{s.email}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* Sent follow requests */}
+              {followData?.sent && followData.sent.length > 0 && (
+                <Card>
+                  <CardTitle className="mb-4">{t('follow.sent')}</CardTitle>
+                  <div className="space-y-2">
+                    {followData.sent.map((r) => (
+                      <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-[#FFF8E9] border border-[#E6E1D6]">
+                        <span className="text-sm font-medium text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
+                        <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                          {t(`follow.${r.status}`)}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* Class list */}
+              {classes.length === 0 ? (
+                <div className="text-center py-12 text-[#5D6485]">
+                  <FolderOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <p className="text-sm">{t('classes.noClasses')}</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {classes.map((cls) => (
+                    <Card key={cls.id}>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h4 className="font-display font-bold text-[#1D2445]">{cls.name}</h4>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-xs text-[#5D6485]">{t('classes.inviteCode')}:</span>
+                            <code className="text-xs font-bold text-[#2A46E6] bg-[#EEF2FF] px-2 py-0.5 rounded">{cls.invite_code}</code>
+                            <button
+                              onClick={() => navigator.clipboard.writeText(cls.invite_code)}
+                              className="text-[#5D6485] hover:text-[#2A46E6] cursor-pointer"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge tone="primary">{cls.members?.length || 0} {t('classes.members')}</Badge>
+                          <Button size="icon" variant="ghost" onClick={() => deleteClassMut.mutate(cls.id)} className="h-8 w-8">
+                            <Trash2 className="w-3.5 h-3.5 text-[#FF8E7A]" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Add student form */}
+                      {addStudentClassId === cls.id ? (
+                        <form
+                          onSubmit={(e) => { e.preventDefault(); if (addStudentEmail.trim()) addStudentMut.mutate({ classId: cls.id, email: addStudentEmail.trim() }); }}
+                          className="flex gap-2 mb-3"
+                        >
+                          <Input
+                            type="email"
+                            value={addStudentEmail}
+                            onChange={(e) => setAddStudentEmail(e.target.value)}
+                            placeholder={t('classes.studentEmail')}
+                            className="flex-1"
+                          />
+                          <Button type="submit" size="sm" disabled={addStudentMut.isPending}>
+                            <Plus className="w-4 h-4" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setAddStudentClassId(null)}>
+                            ✕
+                          </Button>
+                        </form>
+                      ) : (
+                        <Button size="sm" variant="secondary" onClick={() => setAddStudentClassId(cls.id)} className="mb-3">
+                          <UserPlus className="w-4 h-4" />
+                          {t('classes.addStudent')}
+                        </Button>
+                      )}
+
+                      {/* Members list */}
+                      {cls.members && cls.members.length > 0 && (
+                        <div className="space-y-2">
+                          {cls.members.map((m) => (
+                            <div key={m.id} className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF8E9] border border-[#E6E1D6]">
+                              <div className="flex items-center gap-2">
+                                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#3B6CFF] to-[#6B5BFF] flex items-center justify-center text-white text-xs font-bold">
+                                  {m.nom_enfant?.[0]?.toUpperCase() || '?'}
+                                </div>
+                                <div>
+                                  <span className="text-sm font-semibold text-[#1D2445]">{m.nom_enfant}</span>
+                                  <span className="text-xs text-[#5D6485] ml-2">{m.email}</span>
+                                </div>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => removeStudentMut.mutate({ classId: cls.id, studentId: m.id })}
+                                className="text-xs text-[#FF8E7A]"
+                              >
+                                {t('classes.removeStudent')}
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
         </div>
       </div>
 

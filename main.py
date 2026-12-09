@@ -5,6 +5,7 @@ import time
 import json
 import base64
 import hashlib
+import secrets
 from typing import Optional
 from fastapi import FastAPI, Request, Response, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -93,6 +94,7 @@ def _user_public(row) -> dict:
         "nom_parent": row["nom_parent"] or "",
         "nom_enfant": row["nom_enfant"] or "",
         "email": row["email"],
+        "is_active": row["is_active"] if "is_active" in row.keys() else 1,
     }
 
 
@@ -174,6 +176,8 @@ async def login(payload: LoginPayload, response: Response):
     conn.close()
     if not row or not pwd_context.verify(payload.password, row["password_hash"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identifiants invalides")
+    if not row["is_active"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Compte désactivé")
     user = _user_public(row)
     _set_session_cookie(response, user)
     return {"status": "SUCCESS", "user": user}
@@ -229,12 +233,340 @@ async def get_users(user: dict = Depends(require_roles("admin", "teacher"))):
             "nom_parent": r["nom_parent"],
             "nom_enfant": r["nom_enfant"],
             "email": r["email"],
+            "is_active": r["is_active"] if "is_active" in r.keys() else 1,
             "date_creation": r["date_creation"],
         }
-        for r in conn.execute("SELECT id, role, nom_parent, nom_enfant, email, date_creation FROM users ORDER BY id DESC")
+        for r in conn.execute("SELECT * FROM users ORDER BY id DESC")
     ]
     conn.close()
     return rows
+
+
+# --- ADMIN: ACCOUNT MANAGEMENT ---
+class AdminUserPayload(BaseModel):
+    nom_parent: str = ""
+    nom_enfant: str = ""
+    email: str = Field(..., min_length=3)
+    role: str = "child"
+    password: str = ""
+    is_active: int = 1
+
+
+@app.post("/api/admin/users")
+async def admin_create_user(payload: AdminUserPayload, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    pw = payload.password.strip() or "lunoo1234"
+    try:
+        conn.execute(
+            "INSERT INTO users (role, nom_parent, nom_enfant, email, password_hash, is_active) VALUES (?, ?, ?, ?, ?, ?)",
+            (payload.role, payload.nom_parent.strip(), payload.nom_enfant.strip(),
+             payload.email.strip().lower(), pwd_context.hash(pw), payload.is_active),
+        )
+        conn.commit()
+        return {"status": "SUCCESS"}
+    except Exception:
+        return {"status": "EMAIL_EXISTS"}
+    finally:
+        conn.close()
+
+
+@app.put("/api/admin/users/{user_id}")
+async def admin_update_user(user_id: int, payload: AdminUserPayload, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    if payload.password.strip():
+        conn.execute(
+            "UPDATE users SET role=?, nom_parent=?, nom_enfant=?, email=?, password_hash=?, is_active=? WHERE id=?",
+            (payload.role, payload.nom_parent.strip(), payload.nom_enfant.strip(),
+             payload.email.strip().lower(), pwd_context.hash(payload.password.strip()), payload.is_active, user_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE users SET role=?, nom_parent=?, nom_enfant=?, email=?, is_active=? WHERE id=?",
+            (payload.role, payload.nom_parent.strip(), payload.nom_enfant.strip(),
+             payload.email.strip().lower(), payload.is_active, user_id),
+        )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.patch("/api/admin/users/{user_id}/toggle")
+async def admin_toggle_user(user_id: int, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    row = conn.execute("SELECT is_active FROM users WHERE id=?", (user_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="User not found")
+    new_status = 0 if row["is_active"] else 1
+    conn.execute("UPDATE users SET is_active=? WHERE id=?", (new_status, user_id))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS", "is_active": new_status}
+
+
+@app.delete("/api/admin/users/{user_id}")
+async def admin_delete_user(user_id: int, user: dict = Depends(require_roles("admin"))):
+    if user_id == user["id"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    conn = get_db()
+    conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.post("/api/admin/users/{user_id}/reset-password")
+async def admin_reset_password(user_id: int, data: dict, user: dict = Depends(require_roles("admin"))):
+    new_pw = data.get("password", "lunoo1234")
+    conn = get_db()
+    conn.execute("UPDATE users SET password_hash=? WHERE id=?", (pwd_context.hash(new_pw), user_id))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+# --- CLASSES (Teacher) ---
+class ClassPayload(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
+@app.get("/api/classes")
+async def get_classes(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    if user["role"] == "admin":
+        rows = conn.execute("SELECT * FROM classes ORDER BY created_at DESC").fetchall()
+    elif user["role"] == "teacher":
+        rows = conn.execute("SELECT * FROM classes WHERE teacher_id=? ORDER BY created_at DESC", (user["id"],)).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT c.* FROM classes c JOIN class_members cm ON c.id=cm.class_id WHERE cm.student_id=?",
+            (user["id"],)
+        ).fetchall()
+    result = []
+    for r in rows:
+        members = conn.execute(
+            """SELECT u.id, u.nom_enfant, u.email FROM class_members cm
+               JOIN users u ON cm.student_id=u.id WHERE cm.class_id=?""", (r["id"],)
+        ).fetchall()
+        result.append({
+            "id": r["id"], "teacher_id": r["teacher_id"], "name": r["name"],
+            "invite_code": r["invite_code"], "created_at": r["created_at"],
+            "members": [{"id": m["id"], "nom_enfant": m["nom_enfant"], "email": m["email"]} for m in members],
+        })
+    conn.close()
+    return result
+
+
+@app.post("/api/classes")
+async def create_class(payload: ClassPayload, user: dict = Depends(require_roles("admin", "teacher"))):
+    conn = get_db()
+    code = secrets.token_urlsafe(6).upper()[:8]
+    conn.execute(
+        "INSERT INTO classes (teacher_id, name, invite_code) VALUES (?, ?, ?)",
+        (user["id"], payload.name.strip(), code),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS", "invite_code": code}
+
+
+@app.delete("/api/classes/{class_id}")
+async def delete_class(class_id: int, user: dict = Depends(require_roles("admin", "teacher"))):
+    conn = get_db()
+    conn.execute("DELETE FROM class_members WHERE class_id=?", (class_id,))
+    conn.execute("DELETE FROM classes WHERE id=?", (class_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.post("/api/classes/{class_id}/add-student")
+async def add_student_to_class(class_id: int, data: dict, user: dict = Depends(require_roles("admin", "teacher"))):
+    email = data.get("email", "").strip().lower()
+    conn = get_db()
+    student = conn.execute("SELECT id FROM users WHERE LOWER(email)=? AND role='child'", (email,)).fetchone()
+    if not student:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+    try:
+        conn.execute("INSERT INTO class_members (class_id, student_id) VALUES (?, ?)", (class_id, student["id"]))
+        conn.commit()
+    except Exception:
+        pass
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.delete("/api/classes/{class_id}/students/{student_id}")
+async def remove_student_from_class(class_id: int, student_id: int, user: dict = Depends(require_roles("admin", "teacher"))):
+    conn = get_db()
+    conn.execute("DELETE FROM class_members WHERE class_id=? AND student_id=?", (class_id, student_id))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.post("/api/classes/join")
+async def join_class_by_code(data: dict, user: dict = Depends(get_current_user)):
+    code = data.get("code", "").strip().upper()
+    conn = get_db()
+    cls = conn.execute("SELECT id FROM classes WHERE invite_code=?", (code,)).fetchone()
+    if not cls:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Class not found")
+    try:
+        conn.execute("INSERT INTO class_members (class_id, student_id) VALUES (?, ?)", (cls["id"], user["id"]))
+        conn.commit()
+    except Exception:
+        pass
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+# --- FOLLOW REQUESTS (Parent ↔ Child, Teacher ↔ Child) ---
+@app.get("/api/follow-requests")
+async def get_follow_requests(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    sent = [
+        {"id": r["id"], "to_user_id": r["to_user_id"], "relation_type": r["relation_type"],
+         "status": r["status"], "created_at": r["created_at"],
+         "to_name": conn.execute("SELECT nom_enfant FROM users WHERE id=?", (r["to_user_id"],)).fetchone()["nom_enfant"]}
+        for r in conn.execute("SELECT * FROM follow_requests WHERE from_user_id=? ORDER BY created_at DESC", (user["id"],))
+    ]
+    received = [
+        {"id": r["id"], "from_user_id": r["from_user_id"], "relation_type": r["relation_type"],
+         "status": r["status"], "created_at": r["created_at"],
+         "from_name": (lambda u: u["nom_parent"] or u["nom_enfant"])(conn.execute("SELECT nom_parent, nom_enfant FROM users WHERE id=?", (r["from_user_id"],)).fetchone()),
+         "from_role": conn.execute("SELECT role FROM users WHERE id=?", (r["from_user_id"],)).fetchone()["role"]}
+        for r in conn.execute("SELECT * FROM follow_requests WHERE to_user_id=? ORDER BY created_at DESC", (user["id"],))
+    ]
+    conn.close()
+    return {"sent": sent, "received": received}
+
+
+@app.post("/api/follow-requests")
+async def send_follow_request(data: dict, user: dict = Depends(get_current_user)):
+    email = data.get("email", "").strip().lower()
+    relation = "parent" if user["role"] == "parent" else "teacher"
+    conn = get_db()
+    target = conn.execute("SELECT id, role FROM users WHERE LOWER(email)=?", (email,)).fetchone()
+    if not target:
+        conn.close()
+        raise HTTPException(status_code=404, detail="User not found")
+    try:
+        conn.execute(
+            "INSERT INTO follow_requests (from_user_id, to_user_id, relation_type) VALUES (?, ?, ?)",
+            (user["id"], target["id"], relation),
+        )
+        conn.execute(
+            "INSERT INTO notifications (user_id, type, title, message, data_json) VALUES (?, ?, ?, ?, ?)",
+            (target["id"], "follow_request", "Nouvelle demande de suivi",
+             f"{user.get('nom_parent') or user.get('nom_enfant') or user['email']} veut vous suivre",
+             json.dumps({"from_user_id": user["id"], "relation": relation})),
+        )
+        conn.commit()
+    except Exception:
+        pass
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.patch("/api/follow-requests/{req_id}")
+async def respond_follow_request(req_id: int, data: dict, user: dict = Depends(get_current_user)):
+    action = data.get("action", "")
+    if action not in ("accepted", "rejected"):
+        raise HTTPException(status_code=400, detail="Invalid action")
+    conn = get_db()
+    req = conn.execute("SELECT * FROM follow_requests WHERE id=? AND to_user_id=?", (req_id, user["id"])).fetchone()
+    if not req:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Request not found")
+    conn.execute("UPDATE follow_requests SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (action, req_id))
+    conn.execute(
+        "INSERT INTO notifications (user_id, type, title, message) VALUES (?, ?, ?, ?)",
+        (req["from_user_id"], "follow_response",
+         "Demande acceptée" if action == "accepted" else "Demande refusée",
+         f"Votre demande de suivi a été {'acceptée' if action == 'accepted' else 'refusée'}"),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.get("/api/my-students")
+async def get_my_students(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    relation = "parent" if user["role"] == "parent" else "teacher"
+    rows = conn.execute(
+        """SELECT u.id, u.nom_enfant, u.email FROM follow_requests fr
+           JOIN users u ON fr.to_user_id=u.id
+           WHERE fr.from_user_id=? AND fr.relation_type=? AND fr.status='accepted'""",
+        (user["id"], relation),
+    ).fetchall()
+    conn.close()
+    return [{"id": r["id"], "nom_enfant": r["nom_enfant"], "email": r["email"]} for r in rows]
+
+
+# --- NOTIFICATIONS ---
+@app.get("/api/notifications")
+async def get_notifications(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50", (user["id"],)
+    ).fetchall()
+    conn.close()
+    return [{"id": r["id"], "type": r["type"], "title": r["title"], "message": r["message"],
+             "is_read": r["is_read"], "data_json": r["data_json"], "created_at": r["created_at"]} for r in rows]
+
+
+@app.patch("/api/notifications/{notif_id}/read")
+async def mark_notification_read(notif_id: int, user: dict = Depends(get_current_user)):
+    conn = get_db()
+    conn.execute("UPDATE notifications SET is_read=1 WHERE id=? AND user_id=?", (notif_id, user["id"]))
+    conn.commit()
+    conn.close()
+    return {"status": "OK"}
+
+
+@app.post("/api/notifications/read-all")
+async def mark_all_notifications_read(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    conn.execute("UPDATE notifications SET is_read=1 WHERE user_id=?", (user["id"],))
+    conn.commit()
+    conn.close()
+    return {"status": "OK"}
+
+
+# --- LESSON ASSIGNMENTS ---
+@app.post("/api/lesson-assignments")
+async def assign_lesson(data: dict, user: dict = Depends(require_roles("admin", "teacher"))):
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO lesson_assignments (lesson_id, class_id, student_id, assigned_by) VALUES (?, ?, ?, ?)",
+        (data.get("lesson_id"), data.get("class_id"), data.get("student_id"), user["id"]),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.get("/api/lesson-assignments")
+async def get_lesson_assignments(user: dict = Depends(get_current_user)):
+    conn = get_db()
+    if user["role"] in ("admin", "teacher"):
+        rows = conn.execute(
+            "SELECT la.*, l.titre FROM lesson_assignments la JOIN lessons l ON la.lesson_id=l.id WHERE la.assigned_by=? ORDER BY la.created_at DESC",
+            (user["id"],)
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            """SELECT la.*, l.titre FROM lesson_assignments la JOIN lessons l ON la.lesson_id=l.id
+               WHERE la.student_id=? OR la.class_id IN (SELECT class_id FROM class_members WHERE student_id=?)
+               ORDER BY la.created_at DESC""",
+            (user["id"], user["id"])
+        ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
 
 
 # --- LEÇONS & ADMIN ---

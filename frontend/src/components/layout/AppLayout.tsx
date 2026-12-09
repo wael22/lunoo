@@ -7,6 +7,7 @@ import {
   Home,
   LogOut,
   ScanText,
+  Shield,
   Smile,
   Users,
 } from 'lucide-react';
@@ -29,11 +30,12 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const navItems = [
     { to: '/', label: t('nav.home'), icon: Home, show: true },
-    { to: '/child', label: t('nav.child'), icon: Smile, show: !!user && (user.role === 'child' || user.role === 'parent' || user.role === 'admin') },
-    { to: '/reader', label: t('nav.reader'), icon: BookOpen, show: !!user },
-    { to: '/ocr', label: t('nav.ocr'), icon: ScanText, show: !!user },
+    { to: '/child', label: t('nav.child'), icon: Smile, show: !!user && (user.role === 'child' || user.role === 'admin') },
+    { to: '/reader', label: t('nav.reader'), icon: BookOpen, show: !!user && (user.role === 'child' || user.role === 'admin') },
+    { to: '/ocr', label: t('nav.ocr'), icon: ScanText, show: !!user && (user.role === 'teacher' || user.role === 'admin') },
     { to: '/parent', label: t('nav.parent'), icon: Users, show: !!user && (user.role === 'parent' || user.role === 'admin') },
     { to: '/teacher', label: t('nav.teacher'), icon: GraduationCap, show: !!user && (user.role === 'teacher' || user.role === 'admin') },
+    { to: '/admin', label: t('nav.admin'), icon: Shield, show: !!user && user.role === 'admin' },
   ].filter((item) => item.show);
 
   return (

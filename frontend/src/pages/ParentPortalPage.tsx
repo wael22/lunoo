@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ComposedChart,
   Bar,
@@ -24,12 +24,17 @@ import {
   Lightbulb,
   TrendingUp,
   MessageSquare,
+  Send,
+  UserCheck,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { sessionsService } from '@/services/sessions.service';
+import { usersService } from '@/services/users.service';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 /* ------------------------------------------------------------------ */
 /*  Helper: format seconds to "X h YY" or "X min"                    */
@@ -121,6 +126,8 @@ export const ParentPortalPage: React.FC = () => {
   const [childName, setChildName] = useState(user?.nom_enfant || 'Enfant');
   const [activeQuery, setActiveQuery] = useState(user?.nom_enfant || 'Enfant');
   const [activePeriod, setActivePeriod] = useState<'30' | '7' | 'all'>('30');
+  const [followEmail, setFollowEmail] = useState('');
+  const qc = useQueryClient();
 
   /* ---------- API calls (preserved) ---------- */
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({
@@ -133,6 +140,21 @@ export const ParentPortalPage: React.FC = () => {
     queryKey: ['parent-difficult-words', activeQuery],
     queryFn: () => sessionsService.getDifficultWords(activeQuery),
     enabled: !!activeQuery.trim(),
+  });
+
+  const { data: myStudents = [] } = useQuery({
+    queryKey: ['parent-my-students'],
+    queryFn: usersService.getMyStudents,
+  });
+
+  const { data: followData } = useQuery({
+    queryKey: ['parent-follow-requests'],
+    queryFn: usersService.getFollowRequests,
+  });
+
+  const sendFollowMut = useMutation({
+    mutationFn: (email: string) => usersService.sendFollowRequest(email),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['parent-follow-requests'] }); qc.invalidateQueries({ queryKey: ['parent-my-students'] }); setFollowEmail(''); },
   });
 
   /* ---------- Derived data ---------- */
@@ -155,62 +177,14 @@ export const ParentPortalPage: React.FC = () => {
   /* ================================================================ */
   return (
     <div className="min-h-screen bg-[#FFF8E9]">
-      {/* ============================================================ */}
-      {/*  TOP BAR                                                      */}
-      {/* ============================================================ */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E6E1D6] px-4 sm:px-8 py-3">
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
-          {/* Logo */}
-          <span className="font-display text-2xl font-extrabold text-[#2A46E6] tracking-tight select-none">
-            LUNOO
-          </span>
-
-          {/* Search */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setActiveQuery(childName);
-            }}
-            className="hidden sm:flex items-center bg-[#F5F3EE] rounded-xl px-4 py-2 gap-2 flex-1 max-w-md"
-          >
-            <Search className="w-4 h-4 text-[#5D6485] shrink-0" />
-            <input
-              value={childName}
-              onChange={(e) => setChildName(e.target.value)}
-              placeholder={t('parent.searchPlaceholder')}
-              className="bg-transparent outline-none text-sm text-[#1D2445] placeholder:text-[#5D6485] w-full"
-            />
-          </form>
-
-          {/* Right side */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                const next = isRtl ? 'fr' : 'ar';
-                i18n.changeLanguage(next);
-                document.documentElement.lang = next;
-                document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
-                localStorage.setItem('lunoo_ui_lang', next);
-              }}
-              className="h-9 px-3 rounded-full border border-[#E6E1D6] bg-white text-sm font-bold text-[#2A46E6] hover:bg-[#EEF2FF] transition cursor-pointer"
-            >
-              {isRtl ? 'FR' : 'ع'}
-            </button>
-            <div className="w-9 h-9 rounded-full bg-[#2A46E6] flex items-center justify-center text-white font-bold text-sm">
-              {user?.nom_parent?.charAt(0)?.toUpperCase() || 'P'}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile search */}
-      <div className="sm:hidden px-4 pt-4">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 space-y-6">
+        {/* Search child */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setActiveQuery(childName);
           }}
-          className="flex items-center bg-white border border-[#E6E1D6] rounded-xl px-4 py-2 gap-2"
+          className="flex items-center bg-white border border-[#E6E1D6] rounded-xl px-4 py-2.5 gap-2 max-w-md"
         >
           <Search className="w-4 h-4 text-[#5D6485] shrink-0" />
           <input
@@ -220,9 +194,6 @@ export const ParentPortalPage: React.FC = () => {
             className="bg-transparent outline-none text-sm text-[#1D2445] placeholder:text-[#5D6485] w-full"
           />
         </form>
-      </div>
-
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 space-y-6">
         {/* ============================================================ */}
         {/*  CHILD PROFILE + PERIOD FILTER                               */}
         {/* ============================================================ */}
@@ -259,6 +230,67 @@ export const ParentPortalPage: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* ============================================================ */}
+        {/*  FOLLOW MY CHILD                                              */}
+        {/* ============================================================ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Send className="w-5 h-5 text-[#2A46E6]" />
+              <h3 className="font-display font-bold text-[#1D2445]">{t('follow.sendRequest')}</h3>
+            </div>
+            <form
+              onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+              className="flex gap-2"
+            >
+              <Input
+                type="email"
+                value={followEmail}
+                onChange={(e) => setFollowEmail(e.target.value)}
+                placeholder={t('follow.emailPlaceholder')}
+                className="flex-1"
+              />
+              <Button type="submit" size="sm" disabled={sendFollowMut.isPending}>
+                <Send className="w-4 h-4" />
+              </Button>
+            </form>
+            {sendFollowMut.isSuccess && (
+              <p className="text-xs text-[#1c5c2e] font-semibold">{t('follow.requestSent')}</p>
+            )}
+            {followData?.sent && followData.sent.length > 0 && (
+              <div className="space-y-1.5 mt-1">
+                {followData.sent.map((r) => (
+                  <div key={r.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FFF8E9] border border-[#E6E1D6]">
+                    <span className="text-sm text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
+                    <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                      {t(`follow.${r.status}`)}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {myStudents.length > 0 && (
+            <Card className="flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-5 h-5 text-[#1c5c2e]" />
+                <h3 className="font-display font-bold text-[#1D2445]">{t('follow.myStudents')}</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {myStudents.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E9F9ED] border border-[#BDEAC7]">
+                    <div className="w-7 h-7 rounded-full bg-[#BDEAC7] flex items-center justify-center text-xs font-bold text-[#1c5c2e]">
+                      {s.nom_enfant?.[0]?.toUpperCase() || '?'}
+                    </div>
+                    <span className="text-sm font-semibold text-[#1D2445]">{s.nom_enfant}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
 
         {/* ============================================================ */}

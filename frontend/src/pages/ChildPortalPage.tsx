@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Bell,
   BookOpen,
+  Check,
   ChevronRight,
   Coins,
   Flame,
@@ -15,6 +17,7 @@ import {
   ShoppingBag,
   Sparkles,
   Trophy,
+  X,
   Zap,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -22,11 +25,13 @@ import lunooLogo from '@/assets/lunoo-logo.png';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MASCOT_SKINS, useGamificationStore } from '@/store/useGamificationStore';
 import { useReaderStore } from '@/store/useReaderStore';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lessonsService } from '@/services/lessons.service';
+import { usersService } from '@/services/users.service';
 import { geminiService } from '@/services/gemini.service';
 import { sessionsService } from '@/services/sessions.service';
 import { Mascot } from '@/components/common/Mascot';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
@@ -79,6 +84,7 @@ export const ChildPortalPage: React.FC = () => {
   const { xp, coins, hearts, combo, activeSkin, unlockedSkins, loadFromServer, unlockOrEquipSkin } =
     useGamificationStore();
   const setCustomLesson = useReaderStore((s) => s.setCustomLesson);
+  const qc = useQueryClient();
 
   /* ---- state ---- */
   const [keywords, setKeywords] = useState('');
@@ -92,6 +98,7 @@ export const ChildPortalPage: React.FC = () => {
   const [levelFilter, setLevelFilter] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('home');
+  const [notifOpen, setNotifOpen] = useState(false);
 
   /* ---- refs ---- */
   const heroRef = useRef<HTMLDivElement>(null);
@@ -115,6 +122,30 @@ export const ChildPortalPage: React.FC = () => {
     queryFn: () => sessionsService.getStudentSessions(studentName),
     enabled: !!user,
   });
+
+  const { data: followData, refetch: refetchFollows } = useQuery({
+    queryKey: ['child-follow-requests'],
+    queryFn: usersService.getFollowRequests,
+  });
+
+  const { data: notifications = [], refetch: refetchNotifs } = useQuery({
+    queryKey: ['child-notifications'],
+    queryFn: usersService.getNotifications,
+  });
+
+  const respondFollowMut = useMutation({
+    mutationFn: ({ id, action }: { id: number; action: 'accepted' | 'rejected' }) =>
+      usersService.respondFollowRequest(id, action),
+    onSuccess: () => { refetchFollows(); refetchNotifs(); },
+  });
+
+  const markAllReadMut = useMutation({
+    mutationFn: () => usersService.markAllNotificationsRead(),
+    onSuccess: () => refetchNotifs(),
+  });
+
+  const pendingFollows = followData?.received?.filter((r) => r.status === 'pending') || [];
+  const unreadNotifs = notifications.filter((n) => !n.is_read).length;
 
   /* ---- derived ---- */
   const xpProgress = xp % 100;
@@ -274,7 +305,6 @@ export const ChildPortalPage: React.FC = () => {
 
         {/* Bottom: lang toggle + logout */}
         <div className="p-4 space-y-3 border-t border-[#E6E1D6]">
-          <LanguageSwitcher />
           <button
             onClick={handleLogout}
             className="flex items-center gap-2 text-sm text-[#5D6485] hover:text-[#1D2445] transition font-medium cursor-pointer"
@@ -312,8 +342,19 @@ export const ChildPortalPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Stat badges */}
+            {/* Notification bell + Stat badges */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+              <button
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative p-2 rounded-xl hover:bg-[#EEF2FF] text-[#5D6485] cursor-pointer"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadNotifs > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-[#FF8E7A] text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotifs}
+                  </span>
+                )}
+              </button>
               <Badge tone="primary" className="whitespace-nowrap">
                 <Zap className="w-3.5 h-3.5" /> {xp} XP
               </Badge>
@@ -332,8 +373,80 @@ export const ChildPortalPage: React.FC = () => {
           </div>
         </div>
 
+        {/* ---------- Notification dropdown ---------- */}
+        {notifOpen && (
+          <div className="absolute top-14 right-4 z-30 w-80 max-h-96 overflow-y-auto bg-white border border-[#E6E1D6] rounded-2xl shadow-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-display font-bold text-[#1D2445]">{t('notifications.title')}</h4>
+              {unreadNotifs > 0 && (
+                <button
+                  onClick={() => markAllReadMut.mutate()}
+                  className="text-xs text-[#2A46E6] font-bold hover:underline cursor-pointer"
+                >
+                  {t('notifications.markAllRead')}
+                </button>
+              )}
+            </div>
+            {notifications.length === 0 ? (
+              <p className="text-sm text-[#5D6485] text-center py-4">{t('notifications.noNotifications')}</p>
+            ) : (
+              notifications.slice(0, 10).map((n) => (
+                <div
+                  key={n.id}
+                  className={`p-3 rounded-xl border ${n.is_read ? 'bg-white border-[#E6E1D6]' : 'bg-[#EEF2FF] border-[#CFD9FF]'}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h5 className="text-sm font-bold text-[#1D2445]">{n.title}</h5>
+                    {!n.is_read && (
+                      <span className="shrink-0 w-2 h-2 rounded-full bg-[#2A46E6] mt-1.5" />
+                    )}
+                  </div>
+                  <p className="text-xs text-[#5D6485] mt-0.5">{n.message}</p>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
         {/* ---------- Scrollable page content ---------- */}
         <div className="p-4 sm:p-6 space-y-6 pb-24 md:pb-10">
+          {/* ===== Follow requests (pending) ===== */}
+          {pendingFollows.length > 0 && (
+            <div className="bg-white border border-[#CFD9FF] rounded-[20px] p-5 shadow-[6px_6px_16px_rgba(29,36,69,0.06)]">
+              <h3 className="font-display text-base font-bold text-[#1D2445] mb-3">
+                {t('follow.received')}
+              </h3>
+              <div className="space-y-2">
+                {pendingFollows.map((r) => (
+                  <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-[#EEF2FF] border border-[#CFD9FF]">
+                    <div>
+                      <span className="text-sm font-semibold text-[#1D2445]">
+                        {r.from_name || `ID ${r.from_user_id}`}
+                      </span>
+                      <span className="text-xs text-[#5D6485] ml-2">
+                        ({r.from_role === 'parent' ? t('auth.roles.parent') : t('auth.roles.teacher')})
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => respondFollowMut.mutate({ id: r.id, action: 'accepted' })}
+                        className="w-8 h-8 rounded-full bg-[#BDEAC7] flex items-center justify-center text-[#1c5c2e] hover:bg-[#a6dfb3] cursor-pointer transition"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => respondFollowMut.mutate({ id: r.id, action: 'rejected' })}
+                        className="w-8 h-8 rounded-full bg-[#FFEDE9] flex items-center justify-center text-[#9e3320] hover:bg-[#ffd8d1] cursor-pointer transition"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* ===== 1. Hero "Continue ta lecture" + Missions du jour ===== */}
           <div ref={heroRef} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Hero Card */}
