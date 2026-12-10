@@ -66,6 +66,22 @@ export function splitSyllables(word: string): string[] {
   return parts && parts.length > 0 ? parts : [word];
 }
 
+function wordDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const curr = [i];
+    for (let j = 1; j <= n; j++) {
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = curr;
+  }
+  return prev[n];
+}
+
 export function computeSimilarity(spoken: string, target: string): number {
   const normalize = (s: string) =>
     s
@@ -74,15 +90,28 @@ export function computeSimilarity(spoken: string, target: string): number {
       .replace(/[^\p{L}\p{N}\s]/gu, '')
       .trim();
 
-  const a = normalize(spoken).split(/\s+/).filter(Boolean);
-  const b = normalize(target).split(/\s+/).filter(Boolean);
-  if (b.length === 0) return 0;
+  const spokenWords = normalize(spoken).split(/\s+/).filter(Boolean);
+  const targetWords = normalize(target).split(/\s+/).filter(Boolean);
+  if (targetWords.length === 0) return 0;
 
+  const used = new Set<number>();
   let matches = 0;
-  for (const w of a) {
-    if (b.includes(w)) matches++;
+  for (const sw of spokenWords) {
+    let bestIdx = -1, bestDist = Infinity;
+    for (let i = 0; i < targetWords.length; i++) {
+      if (used.has(i)) continue;
+      const d = wordDistance(sw, targetWords[i]);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    }
+    if (bestIdx >= 0) {
+      const maxLen = Math.max(sw.length, targetWords[bestIdx].length);
+      if (bestDist <= Math.max(1, Math.floor(maxLen * 0.3))) {
+        used.add(bestIdx);
+        matches++;
+      }
+    }
   }
-  return Math.min(100, Math.round((matches / b.length) * 100));
+  return Math.min(100, Math.round((matches / targetWords.length) * 100));
 }
 
 export interface TypographySegment {

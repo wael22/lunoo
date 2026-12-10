@@ -837,19 +837,24 @@ async def text_to_speech(data: dict):
         return {"audio": "ERREUR"}
 
 
-GEMINI_FALLBACK_MODELS = [GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-2.0-flash"]
+GEMINI_FALLBACK_MODELS = [GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-2.0-flash"]
 
 
 def _generate_with_fallback(contents):
+    import time as _time
     last_err = None
-    for model_name in GEMINI_FALLBACK_MODELS:
-        try:
-            return client.models.generate_content(model=model_name, contents=contents)
-        except Exception as e:
-            last_err = e
-            if "503" in str(e) or "UNAVAILABLE" in str(e):
-                continue
-            raise
+    for attempt in range(2):
+        for model_name in GEMINI_FALLBACK_MODELS:
+            try:
+                return client.models.generate_content(model=model_name, contents=contents)
+            except Exception as e:
+                last_err = e
+                err_str = str(e)
+                if "503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "404" in err_str or "NOT_FOUND" in err_str:
+                    continue
+                raise
+        if attempt == 0:
+            _time.sleep(2)
     raise last_err
 
 
@@ -866,7 +871,7 @@ async def gemini_story(data: dict):
     else:
         prompt = f"Écris une très courte histoire pour enfant (niveau {level}) en arabe vocalisé (تشكيل) avec ces mots : {mots}. Réponds uniquement en JSON valide avec les clés 'titre' et 'texte'."
     try:
-        res = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+        res = _generate_with_fallback(prompt)
         txt = res.text.replace("```json", "").replace("```", "").strip()
         return json.loads(txt)
     except Exception as e:
@@ -889,7 +894,7 @@ async def gemini_evaluate(data: dict):
         return _basic_check()
     prompt = f"Texte: {data.get('texte')}\nQuestion: {data.get('question')}\nRéponse de l'enfant: {data.get('reponse')}\nÉvalue avec bienveillance en arabe court. Réponds en JSON avec les clés 'correct' (bool) et 'message' (string)."
     try:
-        res = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+        res = _generate_with_fallback(prompt)
         txt = res.text.replace("```json", "").replace("```", "").strip()
         return json.loads(txt)
     except Exception:
@@ -902,7 +907,7 @@ async def gemini_bilan(data: dict):
         return {"message": f"أحسنت يا {data.get('nom')}! لقد قرأت بشكل رائع اليوم."}
     prompt = f"Fais un court compliment encourageant en arabe (2 phrases max) pour l'enfant {data.get('nom')} qui a lu pendant {data.get('time')}s avec {data.get('dist')} distractions et gagné {data.get('coins')} pièces."
     try:
-        res = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+        res = _generate_with_fallback(prompt)
         return {"message": res.text.strip()}
     except Exception:
         return {"message": "أحسنت يا بطل! عمل رائع اليوم."}

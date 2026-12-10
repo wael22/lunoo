@@ -245,5 +245,5 @@ export function useFaceMonitor(options: {
 
   useEffect(() => stopCamera, [stopCamera]);
 
-  return { videoRef, metrics, startCamera, stopCamera, resetCounters };
+  return { videoRef, streamRef, metrics, startCamera, stopCamera, resetCounters };
 }

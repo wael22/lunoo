@@ -150,6 +150,15 @@ export const ReaderPage: React.FC = () => {
   }, [searchParams, allLessons]);
 
   const currentLesson = allLessons[selectedIdx];
+
+  // Auto-detect language from lesson content
+  useEffect(() => {
+    if (currentLesson) {
+      const isAr = /[؀-ۿ]/.test(currentLesson.titre || currentLesson.texte);
+      setReadingLang(isAr ? 'ar' : 'fr');
+    }
+  }, [currentLesson, setReadingLang]);
+
   const sentences = useMemo(
     () => (currentLesson ? splitSentences(currentLesson.texte) : []),
     [currentLesson]
@@ -195,6 +204,7 @@ export const ReaderPage: React.FC = () => {
   const [blinkPct, setBlinkPct] = useState(50);
   const [distTol, setDistTol] = useState(20);
   const [calibOpen, setCalibOpen] = useState(false);
+  const calibShownRef = useRef(false);
 
   useEffect(() => {
     settingsService.getSettings(studentName).then((cfg) => {
@@ -202,6 +212,14 @@ export const ReaderPage: React.FC = () => {
       setDistTol(cfg.dist || 20);
     }).catch(() => {});
   }, [studentName]);
+
+  // Auto-open calibration popup on first load
+  useEffect(() => {
+    if (!calibShownRef.current) {
+      calibShownRef.current = true;
+      setCalibOpen(true);
+    }
+  }, []);
 
   const pauseAudio = useCallback(() => {
     audioRef.current?.pause();
@@ -215,13 +233,20 @@ export const ReaderPage: React.FC = () => {
     setIsPaused(false);
   }, []);
 
-  const { videoRef, metrics, startCamera, stopCamera, resetCounters } = useFaceMonitor({
+  const { videoRef, streamRef, metrics, startCamera, stopCamera, resetCounters } = useFaceMonitor({
     blinkThreshold: blinkPct / 100,
     distTolerance: distTol,
     isReadingActive: isPlayingAll && !isPaused,
     onDistractionPause: pauseAudio,
     onDistractionResume: resumeAudio,
   });
+
+  // Auto-start AI Guardian camera when model is ready
+  useEffect(() => {
+    if (metrics.isLoaded && !metrics.cameraActive && !metrics.cameraError) {
+      startCamera();
+    }
+  }, [metrics.isLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live smart slowdown & Guardian IA event logging
   const lastGuardianLogRef = useRef<Record<string, number>>({});
@@ -567,7 +592,9 @@ export const ReaderPage: React.FC = () => {
     const rec = new SR();
     rec.lang = readingLang === 'ar' ? 'ar-SA' : 'fr-FR';
     setEchoFeedback(t('reader.echoListening'));
+    let gotResult = false;
     rec.onresult = (ev) => {
+      gotResult = true;
       const spoken = ev.results[0][0].transcript;
       const score = computeSimilarity(spoken, targetSentence);
       if (score >= 40) {
@@ -577,6 +604,12 @@ export const ReaderPage: React.FC = () => {
       } else {
         setEchoFeedback(t('reader.echoAlmost', { score, spoken }));
       }
+    };
+    rec.onerror = () => {
+      setEchoFeedback(t('reader.echoError', 'Erreur micro. Réessaie.'));
+    };
+    rec.onend = () => {
+      if (!gotResult) setEchoFeedback(t('reader.echoNoResult', 'Pas de voix détectée. Réessaie.'));
     };
     rec.start();
   };
@@ -1337,12 +1370,31 @@ export const ReaderPage: React.FC = () => {
               <Mic className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E6E1D6] text-xs font-bold text-[#5D6485]">
+            <button
+              type="button"
+              onClick={() => {
+                const steps = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+                const idx = steps.findIndex((s) => Math.abs(s - speed) < 0.01);
+                setSpeed(steps[(idx + 1) % steps.length]);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E6E1D6] text-xs font-bold text-[#5D6485] hover:bg-[#EEF2FF] transition cursor-pointer"
+            >
               <Volume2 className="w-3.5 h-3.5" />
-              {t('reader.speed')} {speed.toFixed(1)}x
-            </div>
+              {t('reader.speed')} {speed % 0.5 === 0 ? speed.toFixed(1) : speed.toFixed(2)}x
+            </button>
           </div>
         </section>
+
+        {/* ── EXIT FOCUS MODE BUTTON ── */}
+        {focusMode && (
+          <button
+            onClick={() => toggle('focusMode')}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#2A46E6] text-white shadow-lg hover:bg-[#1D35C4] transition-all cursor-pointer"
+          >
+            <Minimize2 className="w-4 h-4" />
+            <span className="text-sm font-bold">{t('reader.tools.exitFocus')}</span>
+          </button>
+        )}
 
         {/* ── RIGHT SIDEBAR ── */}
         {!focusMode && (
@@ -1510,16 +1562,14 @@ export const ReaderPage: React.FC = () => {
                 {metrics.cameraActive ? t('reader.camera.disable') : t('reader.camera.enable')}
               </button>
 
-              {metrics.cameraActive && (
-                <button
-                  type="button"
-                  onClick={() => setCalibOpen(true)}
-                  className="w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  {t('reader.camera.calibrate')}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setCalibOpen(true)}
+                className="w-full py-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                {t('reader.camera.calibrate')}
+              </button>
               <div className={`rounded-xl overflow-hidden ${metrics.cameraActive ? '' : 'hidden'}`}>
                 <video
                   ref={videoRef}
@@ -1562,6 +1612,8 @@ export const ReaderPage: React.FC = () => {
         onSave={() => {
           settingsService.saveSettings(studentName, blinkPct, distTol).catch(() => {});
         }}
+        streamRef={streamRef}
+        cameraActive={metrics.cameraActive}
       />
 
       {/* Session Bilan Modal */}

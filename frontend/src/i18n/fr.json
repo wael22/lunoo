@@ -138,6 +138,7 @@
     "storyGenerator": "Usine à histoires",
     "storyKeywords": "Mots magiques (ex: chat, étoile, jardin)",
     "generateStory": "Créer l'histoire",
+    "storyBusy": "L'IA est occupée, réessaie dans quelques secondes.",
     "shop": "Boutique de la mascotte",
     "recentSessions": "Mes dernières lectures",
     "openReader": "Ouvrir le lecteur",
@@ -205,7 +206,8 @@
       "ruler": "Règle de lecture",
       "tunnel": "Tunnel focus",
       "punctuation": "Masquer ponctuation",
-      "focusMode": "Mode Focus"
+      "focusMode": "Mode Focus",
+      "exitFocus": "Sortir du Focus"
     },
     "modes": {
       "read": "Lecture",
@@ -259,6 +261,8 @@
     "echoNoSpeech": "Reconnaissance vocale non supportée sur ce navigateur.",
     "echoBravo": "✅ Bravo ! ({{score}}%)",
     "echoAlmost": "⚠️ Presque ! ({{score}}%) — \"{{spoken}}\"",
+    "echoError": "Erreur micro. Réessaie.",
+    "echoNoResult": "Pas de voix détectée. Réessaie.",
     "compCheck": "Vérifier",
     "compNoQuestion": "Aucune question pour cette leçon.",
     "compPlaceholder": "Écris ou dicte ta réponse...",

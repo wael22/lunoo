@@ -13,7 +13,6 @@ import {
   Home,
   LogOut,
   Menu,
-  ScanText,
   ShoppingBag,
   Sparkles,
   Trophy,
@@ -187,7 +186,9 @@ export const ChildPortalPage: React.FC = () => {
     try {
       const res = await geminiService.generateStory(keywords.trim(), storyLang, '1');
       if (res.erreur || !res.texte) {
-        setStoryError(res.erreur || t('app.error'));
+        const err = res.erreur || '';
+        const isOverloaded = /503|UNAVAILABLE|429|RESOURCE_EXHAUSTED/i.test(err);
+        setStoryError(isOverloaded ? t('child.storyBusy', 'L\'IA est occupée, réessaie dans quelques secondes.') : (err || t('app.error')));
         return;
       }
       confetti({ particleCount: 90, spread: 70 });
@@ -224,10 +225,6 @@ export const ChildPortalPage: React.FC = () => {
   const scrollToSection = (id: string) => {
     setActiveNav(id);
     setSidebarOpen(false);
-    if (id === 'scan') {
-      navigate('/ocr');
-      return;
-    }
     const refMap: Record<string, React.RefObject<HTMLDivElement | null>> = {
       home: heroRef,
       library: libraryRef,
@@ -244,7 +241,6 @@ export const ChildPortalPage: React.FC = () => {
     { id: 'library', icon: BookOpen, label: t('child.sidebarLibrary') },
     { id: 'storyFactory', icon: Sparkles, label: t('child.sidebarStory') },
     { id: 'shop', icon: ShoppingBag, label: t('child.sidebarShop') },
-    { id: 'scan', icon: ScanText, label: t('child.sidebarScan') },
     { id: 'achievements', icon: Trophy, label: t('child.sidebarAchievements') },
   ];
 
@@ -494,12 +490,6 @@ export const ChildPortalPage: React.FC = () => {
                     <span className="text-base leading-none">{'▶'}</span>{' '}
                     {t('child.readAction')}
                   </Button>
-                  <button
-                    onClick={() => navigate('/ocr')}
-                    className="inline-flex items-center gap-2 h-9 px-3.5 rounded-2xl text-sm font-bold border border-white/40 text-white bg-transparent hover:bg-white/10 transition cursor-pointer"
-                  >
-                    <ScanText className="w-4 h-4" /> {t('child.scanPage')}
-                  </button>
                 </div>
               </div>
 
@@ -630,7 +620,7 @@ export const ChildPortalPage: React.FC = () => {
                           N{lesson.niveau}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-[#FFF8E9] text-[10px] font-bold text-[#5D6485] border border-[#E6E1D6]">
-                          {lang === 'ar' ? 'ع' : 'FR'}
+                          {/[؀-ۿ]/.test(lesson.titre) ? 'AR' : 'FR'}
                         </span>
                       </div>
 

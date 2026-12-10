@@ -138,6 +138,7 @@
     "storyGenerator": "مصنع القصص",
     "storyKeywords": "كلمات سحرية (مثال: قط، نجمة، حديقة)",
     "generateStory": "أنشئ القصة",
+    "storyBusy": "الذكاء الاصطناعي مشغول، أعد المحاولة بعد ثوانٍ.",
     "shop": "متجر التميمة",
     "recentSessions": "قراءاتي الأخيرة",
     "openReader": "افتح القارئ",
@@ -205,7 +206,8 @@
       "ruler": "مسطرة القراءة",
       "tunnel": "نفق التركيز",
       "punctuation": "إخفاء الترقيم",
-      "focusMode": "وضع التركيز"
+      "focusMode": "وضع التركيز",
+      "exitFocus": "الخروج من التركيز"
     },
     "modes": {
       "read": "القراءة",
@@ -259,6 +261,8 @@
     "echoNoSpeech": "التعرف على الصوت غير مدعوم في هذا المتصفح.",
     "echoBravo": "✅ أحسنت! ({{score}}%)",
     "echoAlmost": "⚠️ قريب! ({{score}}%) — \"{{spoken}}\"",
+    "echoError": "خطأ في الميكروفون. حاول مرة أخرى.",
+    "echoNoResult": "لم يتم اكتشاف صوت. حاول مرة أخرى.",
     "compCheck": "تحقق",
     "compNoQuestion": "لا يوجد سؤال لهذا الدرس.",
     "compPlaceholder": "اكتب أو قل إجابتك...",

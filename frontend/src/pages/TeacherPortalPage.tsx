@@ -701,7 +701,7 @@ export const TeacherPortalPage: React.FC = () => {
                               </Badge>
                             </td>
                             <td className="py-3 px-4 hidden sm:table-cell">
-                              <Badge tone="neutral">FR</Badge>
+                              <Badge tone="neutral">{/[؀-ۿ]/.test(l.titre) ? 'AR' : 'FR'}</Badge>
                             </td>
                             <td className="py-3 px-4 text-center hidden md:table-cell">
                               <span className="text-[#5D6485] font-medium">{l.q_question ? '1' : '0'}</span>

@@ -13,6 +13,8 @@ interface CalibrationModalProps {
   onChangeBlink: (v: number) => void;
   onChangeDist: (v: number) => void;
   onSave: () => void;
+  streamRef?: React.RefObject<MediaStream | null>;
+  cameraActive?: boolean;
 }
 
 export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
@@ -25,8 +27,11 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
   onChangeBlink,
   onChangeDist,
   onSave,
+  streamRef,
+  cameraActive,
 }) => {
   const { t } = useTranslation();
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const [autoCalibRunning, setAutoCalibRunning] = useState(false);
   const [autoCalibCountdown, setAutoCalibCountdown] = useState(0);
   const [sampleCount, setSampleCount] = useState(0);
@@ -37,6 +42,12 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
 
   liveBlinkRef.current = liveBlinkScore;
   liveDistRef.current = liveDistScore;
+
+  useEffect(() => {
+    if (open && previewVideoRef.current && streamRef?.current) {
+      previewVideoRef.current.srcObject = streamRef.current;
+    }
+  }, [open, cameraActive, streamRef]);
 
   const startAutoCalib = useCallback(() => {
     blinkSamplesRef.current = [];
@@ -98,6 +109,23 @@ export const CameraCalibrationModal: React.FC<CalibrationModalProps> = ({
   return (
     <Modal open={open} onClose={onClose} title={t('reader.camera.calibrate')}>
       <div className="space-y-5">
+        {/* Camera preview */}
+        {cameraActive && streamRef?.current ? (
+          <div className="rounded-2xl overflow-hidden bg-black">
+            <video
+              ref={previewVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full rounded-2xl scale-x-[-1]"
+            />
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#1D2445] flex items-center justify-center py-10">
+            <p className="text-sm text-white/60">{t('reader.camera.enable', 'Caméra non active')}</p>
+          </div>
+        )}
+
         {autoCalibRunning && (
           <div className="p-4 rounded-2xl bg-[#EEF2FF] text-center">
             <div className="text-3xl font-extrabold text-[#2A46E6] mb-1">{autoCalibCountdown}</div>
