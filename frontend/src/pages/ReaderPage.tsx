@@ -776,17 +776,17 @@ export const ReaderPage: React.FC = () => {
       )}
 
       {/* ═══════ TOP BAR ═══════ */}
-      <div className="bg-white border border-[#E6E1D6] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.history.back()}
-            className="h-9 w-9 flex items-center justify-center rounded-xl hover:bg-[#EEF2FF] transition cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5 text-[#5D6485]" />
-          </button>
+      <div className="bg-white border border-[#E6E1D6] rounded-2xl px-4 py-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl hover:bg-[#EEF2FF] transition cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5 text-[#5D6485]" />
+            </button>
 
-          <div className="flex items-center gap-2">
             <select
               aria-label={t('reader.selectLesson')}
               value={selectedIdx}
@@ -795,7 +795,7 @@ export const ReaderPage: React.FC = () => {
                 setSelectedIdx(Number(e.target.value));
                 setRevealedWords({});
               }}
-              className="h-9 px-3 rounded-xl border border-[#E6E1D6] bg-white font-bold text-sm max-w-[260px] text-[#1D2445]"
+              className="h-9 px-3 rounded-xl border border-[#E6E1D6] bg-white font-bold text-sm min-w-0 text-[#1D2445]"
             >
               {allLessons.map((l, idx) => (
                 <option key={l.id} value={idx}>
@@ -807,14 +807,23 @@ export const ReaderPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setReadingLang(readingLang === 'ar' ? 'fr' : 'ar')}
-              className="h-9 px-3 rounded-xl border border-[#E6E1D6] text-xs font-bold text-[#5D6485] hover:bg-[#EEF2FF] transition cursor-pointer"
+              className="h-9 px-3 shrink-0 rounded-xl border border-[#E6E1D6] text-xs font-bold text-[#5D6485] hover:bg-[#EEF2FF] transition cursor-pointer"
             >
               {readingLang === 'ar' ? 'AR' : 'FR'}
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={finishSession}
+            className="h-9 px-4 shrink-0 flex items-center gap-2 rounded-xl bg-[#2A46E6] text-white text-sm font-bold hover:bg-[#1D3AD4] transition cursor-pointer"
+          >
+            <Trophy className="w-4 h-4" />
+            {t('reader.endSession')}
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2.5">
           <ReadingTimer onComplete={() => finishSession()} resetKey={timerResetKey} />
 
           {isPlayingAll && (
@@ -837,15 +846,6 @@ export const ReaderPage: React.FC = () => {
             <Zap className="w-3.5 h-3.5" />
             <span>+{useGamificationStore.getState().xp} XP</span>
           </div>
-
-          <button
-            type="button"
-            onClick={finishSession}
-            className="h-9 px-4 flex items-center gap-2 rounded-xl bg-[#2A46E6] text-white text-sm font-bold hover:bg-[#1D3AD4] transition cursor-pointer"
-          >
-            <Trophy className="w-4 h-4" />
-            {t('reader.endSession')}
-          </button>
         </div>
       </div>
 
