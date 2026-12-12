@@ -116,7 +116,8 @@
       "parent": "Parent",
       "child": "Enfant",
       "teacher": "Enseignant",
-      "admin": "Administrateur"
+      "admin": "Administrateur",
+      "aesh": "AESH"
     },
     "submitLogin": "Se connecter",
     "submitRegister": "Créer le compte",
@@ -480,5 +481,34 @@
     "extract": "Extraire le texte",
     "sendToReader": "Envoyer au lecteur",
     "recognizedText": "Texte reconnu (modifiable)"
+  },
+  "aesh": {
+    "dashboard": "Tableau de bord",
+    "missions": "Mes Missions",
+    "planning": "Mon Planning",
+    "profile": "Mon Profil",
+    "candidature": "Suivi candidature",
+    "welcome": "Bonjour {{name}}, voici votre espace AESH",
+    "welcomeSub": "Gérez vos missions, planning et profil",
+    "activeMissions": "Missions en cours",
+    "nextIntervention": "Prochaine intervention",
+    "noMission": "Aucune mission",
+    "candidatureStatus": "Statut candidature",
+    "student": "Élève",
+    "school": "École",
+    "trouble": "Type de trouble",
+    "schedule": "Horaires",
+    "status": "Statut",
+    "noMissions": "Aucune mission assignée",
+    "noSlot": "Pas d'intervention",
+    "phone": "Téléphone",
+    "region": "Région",
+    "specialties": "Spécialités",
+    "availability": "Disponibilités",
+    "save": "Mettre à jour",
+    "saved": "Sauvegardé",
+    "candidatureTracking": "Suivi de ma candidature",
+    "candidatureDesc": "Suivez l'avancement de votre dossier",
+    "noCandidature": "Aucune candidature trouvée"
   }
 }

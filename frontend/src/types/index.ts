@@ -1,4 +1,32 @@
-export type UserRole = 'child' | 'parent' | 'teacher' | 'admin';
+export type UserRole = 'child' | 'parent' | 'teacher' | 'admin' | 'aesh';
+
+export type CandidatureStatus = 'nouvelle' | 'en_cours' | 'validee';
+
+export interface AeshMission {
+  id: number;
+  eleve: string;
+  ecole: string;
+  type_trouble: string;
+  jour: string;
+  heure_debut: string;
+  heure_fin: string;
+  statut: string;
+}
+
+export interface AeshCandidature {
+  id: number;
+  statut: CandidatureStatus;
+  date_soumission: string;
+  date_mise_a_jour: string;
+  etapes: { label: string; date: string; done: boolean }[];
+}
+
+export interface AeshProfile {
+  telephone: string;
+  region: string;
+  specialites: string;
+  disponibilites: string;
+}
 
 export interface User {
   id: number;

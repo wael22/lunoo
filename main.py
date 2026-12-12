@@ -186,7 +186,7 @@ async def login(payload: LoginPayload, response: Response):
 @app.post("/api/auth/register")
 @app.post("/api/register")
 async def register(payload: RegisterPayload, response: Response):
-    allowed_self_roles = {"parent", "child", "teacher"}
+    allowed_self_roles = {"parent", "child", "teacher", "aesh"}
     role = payload.role if payload.role in allowed_self_roles else "parent"
     conn = get_db()
     cursor = conn.cursor()
@@ -320,6 +320,100 @@ async def admin_reset_password(user_id: int, data: dict, user: dict = Depends(re
     new_pw = data.get("password", "lunoo1234")
     conn = get_db()
     conn.execute("UPDATE users SET password_hash=? WHERE id=?", (pwd_context.hash(new_pw), user_id))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+# --- ADMIN: AESH MANAGEMENT ---
+class AdminMissionPayload(BaseModel):
+    aesh_id: int
+    eleve: str = Field(..., min_length=1)
+    ecole: str = ""
+    type_trouble: str = ""
+    jour: str = ""
+    heure_debut: str = ""
+    heure_fin: str = ""
+    statut: str = "active"
+
+
+@app.get("/api/admin/aesh/users")
+async def admin_list_aesh_users(user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    rows = conn.execute("SELECT id, nom_parent, nom_enfant, email, is_active FROM users WHERE role='aesh' ORDER BY id DESC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/admin/aesh/missions")
+async def admin_list_aesh_missions(user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    rows = conn.execute(
+        """SELECT m.*, u.nom_enfant as aesh_name, u.email as aesh_email
+           FROM aesh_missions m JOIN users u ON m.aesh_id = u.id
+           ORDER BY m.id DESC"""
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/admin/aesh/missions")
+async def admin_create_mission(payload: AdminMissionPayload, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO aesh_missions (aesh_id, eleve, ecole, type_trouble, jour, heure_debut, heure_fin, statut) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (payload.aesh_id, payload.eleve.strip(), payload.ecole.strip(), payload.type_trouble.strip(),
+         payload.jour, payload.heure_debut, payload.heure_fin, payload.statut),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.put("/api/admin/aesh/missions/{mission_id}")
+async def admin_update_mission(mission_id: int, payload: AdminMissionPayload, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    conn.execute(
+        "UPDATE aesh_missions SET aesh_id=?, eleve=?, ecole=?, type_trouble=?, jour=?, heure_debut=?, heure_fin=?, statut=? WHERE id=?",
+        (payload.aesh_id, payload.eleve.strip(), payload.ecole.strip(), payload.type_trouble.strip(),
+         payload.jour, payload.heure_debut, payload.heure_fin, payload.statut, mission_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.delete("/api/admin/aesh/missions/{mission_id}")
+async def admin_delete_mission(mission_id: int, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    conn.execute("DELETE FROM aesh_missions WHERE id=?", (mission_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.get("/api/admin/aesh/candidatures")
+async def admin_list_candidatures(user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    rows = conn.execute(
+        """SELECT c.*, u.nom_enfant as aesh_name, u.email as aesh_email
+           FROM aesh_candidatures c JOIN users u ON c.aesh_id = u.id
+           ORDER BY c.date_mise_a_jour DESC"""
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.patch("/api/admin/aesh/candidatures/{aesh_id}")
+async def admin_update_candidature(aesh_id: int, data: dict, user: dict = Depends(require_roles("admin"))):
+    new_statut = data.get("statut", "")
+    if new_statut not in ("nouvelle", "en_cours", "validee"):
+        raise HTTPException(status_code=400, detail="Invalid status")
+    conn = get_db()
+    conn.execute(
+        "UPDATE aesh_candidatures SET statut=?, date_mise_a_jour=CURRENT_TIMESTAMP WHERE aesh_id=?",
+        (new_statut, aesh_id),
+    )
     conn.commit()
     conn.close()
     return {"status": "SUCCESS"}
@@ -985,6 +1079,83 @@ async def ocr_handwriting(payload: OcrPayload, user: dict = Depends(get_current_
         return {"text": parsed.get("text", ""), "language": parsed.get("language", payload.lang)}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"OCR processing failed: {e}")
+
+
+# --- AESH ENDPOINTS ---
+
+class AeshProfilePayload(BaseModel):
+    telephone: str = ""
+    region: str = ""
+    specialites: str = ""
+    disponibilites: str = ""
+
+
+@app.get("/api/aesh/dashboard")
+async def aesh_dashboard(user: dict = Depends(require_roles("aesh", "admin"))):
+    conn = get_db()
+    uid = user["id"]
+    missions = conn.execute(
+        "SELECT * FROM aesh_missions WHERE aesh_id = ? AND statut = 'active' ORDER BY CASE jour WHEN 'Lundi' THEN 1 WHEN 'Mardi' THEN 2 WHEN 'Mercredi' THEN 3 WHEN 'Jeudi' THEN 4 WHEN 'Vendredi' THEN 5 ELSE 6 END",
+        (uid,),
+    ).fetchall()
+    candidature = conn.execute("SELECT * FROM aesh_candidatures WHERE aesh_id = ?", (uid,)).fetchone()
+    next_mission = missions[0] if missions else None
+    conn.close()
+    return {
+        "missions_count": len(missions),
+        "next_mission": dict(next_mission) if next_mission else None,
+        "candidature_statut": candidature["statut"] if candidature else "nouvelle",
+    }
+
+
+@app.get("/api/aesh/missions")
+async def aesh_missions(user: dict = Depends(require_roles("aesh", "admin"))):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM aesh_missions WHERE aesh_id = ? ORDER BY CASE jour WHEN 'Lundi' THEN 1 WHEN 'Mardi' THEN 2 WHEN 'Mercredi' THEN 3 WHEN 'Jeudi' THEN 4 WHEN 'Vendredi' THEN 5 ELSE 6 END, heure_debut",
+        (user["id"],),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/aesh/profile")
+async def aesh_profile(user: dict = Depends(require_roles("aesh", "admin"))):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM aesh_profiles WHERE aesh_id = ?", (user["id"],)).fetchone()
+    conn.close()
+    if not row:
+        return {"telephone": "", "region": "", "specialites": "", "disponibilites": ""}
+    return dict(row)
+
+
+@app.put("/api/aesh/profile")
+async def aesh_update_profile(payload: AeshProfilePayload, user: dict = Depends(require_roles("aesh", "admin"))):
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO aesh_profiles (aesh_id, telephone, region, specialites, disponibilites, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(aesh_id) DO UPDATE SET telephone=?, region=?, specialites=?, disponibilites=?, updated_at=CURRENT_TIMESTAMP",
+        (user["id"], payload.telephone, payload.region, payload.specialites, payload.disponibilites,
+         payload.telephone, payload.region, payload.specialites, payload.disponibilites),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/aesh/candidature")
+async def aesh_candidature(user: dict = Depends(require_roles("aesh", "admin"))):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM aesh_candidatures WHERE aesh_id = ?", (user["id"],)).fetchone()
+    conn.close()
+    if not row:
+        return {"statut": "nouvelle", "date_soumission": "", "date_mise_a_jour": "", "etapes": []}
+    statut = row["statut"]
+    etapes = [
+        {"label": "Candidature soumise", "date": row["date_soumission"], "done": True},
+        {"label": "Dossier en cours d'examen", "date": row["date_mise_a_jour"] if statut in ("en_cours", "validee") else "", "done": statut in ("en_cours", "validee")},
+        {"label": "Candidature validée", "date": row["date_mise_a_jour"] if statut == "validee" else "", "done": statut == "validee"},
+    ]
+    return {"statut": statut, "date_soumission": row["date_soumission"], "date_mise_a_jour": row["date_mise_a_jour"], "etapes": etapes}
 
 
 # --- SPA SERVING (React production build if present, else legacy Jinja2) ---

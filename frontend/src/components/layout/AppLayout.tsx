@@ -28,6 +28,13 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     navigate('/login');
   };
 
+  const fullLayoutRoutes = ['/aesh', '/reader', '/admin'];
+  const isFullLayout = fullLayoutRoutes.includes(location.pathname);
+
+  if (isFullLayout) {
+    return <>{children}</>;
+  }
+
   const navItems = [
     { to: '/', label: t('nav.home'), icon: Home, show: true },
     { to: '/child', label: t('nav.child'), icon: Smile, show: !!user && (user.role === 'child' || user.role === 'admin') },

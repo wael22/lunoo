@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Briefcase,
+  Calendar,
+  CheckCircle2,
   Edit3,
   Key,
+  LogOut,
   Menu,
   Plus,
   Power,
@@ -13,6 +18,8 @@ import {
   Users,
 } from 'lucide-react';
 import { usersService } from '@/services/users.service';
+import { api } from '@/services/api';
+import { useAuthStore } from '@/store/useAuthStore';
 import type { User, UserRole } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -22,19 +29,32 @@ import { Modal } from '@/components/ui/Modal';
 
 import lunooLogo from '@/assets/lunoo-logo.png';
 
-const ROLES: UserRole[] = ['admin', 'teacher', 'parent', 'child'];
+const ROLES: UserRole[] = ['admin', 'teacher', 'parent', 'child', 'aesh'];
+
+type AdminTab = 'users' | 'aesh';
 
 const roleBadgeTone: Record<string, 'primary' | 'success' | 'warning' | 'alert'> = {
   admin: 'alert',
   teacher: 'primary',
   parent: 'warning',
   child: 'success',
+  aesh: 'primary',
 };
+
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+interface AeshUser { id: number; nom_parent: string; nom_enfant: string; email: string; is_active: number; }
+interface AdminMission { id: number; aesh_id: number; eleve: string; ecole: string; type_trouble: string; jour: string; heure_debut: string; heure_fin: string; statut: string; aesh_name?: string; aesh_email?: string; }
+interface AdminCandidature { id: number; aesh_id: number; statut: string; date_soumission: string; date_mise_a_jour: string; aesh_name?: string; aesh_email?: string; }
 
 export const AdminPage: React.FC = () => {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { logout } = useAuthStore();
+  const handleLogout = async () => { await logout(); navigate('/login'); };
 
+  const [adminTab, setAdminTab] = useState<AdminTab>('users');
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -51,6 +71,12 @@ export const AdminPage: React.FC = () => {
     email: '',
     password: '',
   });
+
+  /* ---- AESH management state ---- */
+  const [missionModal, setMissionModal] = useState(false);
+  const [editingMission, setEditingMission] = useState<AdminMission | null>(null);
+  const [missionForm, setMissionForm] = useState({ aesh_id: 0, eleve: '', ecole: '', type_trouble: '', jours: ['Lundi'] as string[], heure_debut: '08:30', heure_fin: '11:30', statut: 'active' });
+  const [deleteMissionConfirm, setDeleteMissionConfirm] = useState<AdminMission | null>(null);
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['admin-users'],
@@ -83,6 +109,78 @@ export const AdminPage: React.FC = () => {
       usersService.resetPassword(id, password),
     onSuccess: () => { setResetPwModal(null); setNewPassword(''); },
   });
+
+  /* ---- AESH queries ---- */
+  const { data: aeshUsers = [] } = useQuery<AeshUser[]>({
+    queryKey: ['admin-aesh-users'],
+    queryFn: () => api.get('/api/admin/aesh/users').then(r => r.data),
+    enabled: adminTab === 'aesh',
+  });
+
+  const { data: aeshMissions = [] } = useQuery<AdminMission[]>({
+    queryKey: ['admin-aesh-missions'],
+    queryFn: () => api.get('/api/admin/aesh/missions').then(r => r.data),
+    enabled: adminTab === 'aesh',
+  });
+
+  const { data: aeshCandidatures = [] } = useQuery<AdminCandidature[]>({
+    queryKey: ['admin-aesh-candidatures'],
+    queryFn: () => api.get('/api/admin/aesh/candidatures').then(r => r.data),
+    enabled: adminTab === 'aesh',
+  });
+
+  const createMissionMut = useMutation({
+    mutationFn: (p: typeof missionForm) => api.post('/api/admin/aesh/missions', p),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-aesh-missions'] }); setMissionModal(false); },
+  });
+
+  const updateMissionMut = useMutation({
+    mutationFn: ({ id, ...p }: typeof missionForm & { id: number }) => api.put(`/api/admin/aesh/missions/${id}`, p),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-aesh-missions'] }); setMissionModal(false); },
+  });
+
+  const deleteMissionMut = useMutation({
+    mutationFn: (id: number) => api.delete(`/api/admin/aesh/missions/${id}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-aesh-missions'] }); setDeleteMissionConfirm(null); },
+  });
+
+  const updateCandidatureMut = useMutation({
+    mutationFn: ({ aesh_id, statut }: { aesh_id: number; statut: string }) =>
+      api.patch(`/api/admin/aesh/candidatures/${aesh_id}`, { statut }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-aesh-candidatures'] }),
+  });
+
+  const openCreateMission = () => {
+    setEditingMission(null);
+    setMissionForm({ aesh_id: aeshUsers[0]?.id || 0, eleve: '', ecole: '', type_trouble: '', jours: ['Lundi'], heure_debut: '08:30', heure_fin: '11:30', statut: 'active' });
+    setMissionModal(true);
+  };
+
+  const openEditMission = (m: AdminMission) => {
+    setEditingMission(m);
+    setMissionForm({ aesh_id: m.aesh_id, eleve: m.eleve, ecole: m.ecole, type_trouble: m.type_trouble, jours: [m.jour], heure_debut: m.heure_debut, heure_fin: m.heure_fin, statut: m.statut });
+    setMissionModal(true);
+  };
+
+  const toggleDay = (day: string) => {
+    setMissionForm(prev => ({
+      ...prev,
+      jours: prev.jours.includes(day) ? prev.jours.filter(d => d !== day) : [...prev.jours, day],
+    }));
+  };
+
+  const handleMissionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingMission) {
+      updateMissionMut.mutate({ ...missionForm, jour: missionForm.jours[0], id: editingMission.id });
+    } else {
+      for (const jour of missionForm.jours) {
+        await api.post('/api/admin/aesh/missions', { ...missionForm, jour });
+      }
+      qc.invalidateQueries({ queryKey: ['admin-aesh-missions'] });
+      setMissionModal(false);
+    }
+  };
 
   const openCreate = () => {
     setEditingUser(null);
@@ -132,7 +230,7 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="-mx-4 sm:-mx-6 -mt-6 -mb-24 md:-mb-10 flex min-h-[calc(100vh-4rem)]">
+    <div className="flex min-h-screen">
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 bg-[#1D2445]/30 backdrop-blur-xs lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
@@ -147,22 +245,30 @@ export const AdminPage: React.FC = () => {
         </div>
 
         <nav className="flex-1 px-3 space-y-1">
-          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-[#EEF2FF] text-[#2A46E6] cursor-pointer">
+          <button
+            onClick={() => setAdminTab('users')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition ${adminTab === 'users' ? 'bg-[#EEF2FF] text-[#2A46E6]' : 'text-[#5D6485] hover:bg-[#F5F3EE]'}`}
+          >
             <Users className="w-[18px] h-[18px]" />
             <span>{t('admin.accounts')}</span>
           </button>
+          <button
+            onClick={() => setAdminTab('aesh')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition ${adminTab === 'aesh' ? 'bg-[#EEF2FF] text-[#2A46E6]' : 'text-[#5D6485] hover:bg-[#F5F3EE]'}`}
+          >
+            <Briefcase className="w-[18px] h-[18px]" />
+            <span>Gestion AESH</span>
+          </button>
         </nav>
 
-        <div className="p-4 border-t border-[#E6E1D6]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF8E7A] to-[#FF6B54] flex items-center justify-center text-white text-xs font-bold shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-[#1D2445] truncate">Admin</div>
-              <div className="text-xs text-[#5D6485]">LUNOO</div>
-            </div>
-          </div>
+        <div className="px-3 pb-4">
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition cursor-pointer"
+          >
+            <LogOut className="w-[18px] h-[18px]" />
+            {t('app.logout', 'Déconnexion')}
+          </button>
         </div>
       </aside>
 
@@ -174,19 +280,163 @@ export const AdminPage: React.FC = () => {
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1D2445]">{t('admin.title')}</h1>
-              <p className="text-sm text-[#5D6485] hidden sm:block">{t('admin.subtitle')}</p>
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1D2445]">
+                {adminTab === 'users' ? t('admin.title') : 'Gestion AESH'}
+              </h1>
+              <p className="text-sm text-[#5D6485] hidden sm:block">
+                {adminTab === 'users' ? t('admin.subtitle') : 'Missions, candidatures et profils AESH'}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Button onClick={openCreate} size="sm">
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('admin.newAccount')}</span>
-            </Button>
+            {adminTab === 'users' ? (
+              <Button onClick={openCreate} size="sm">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('admin.newAccount')}</span>
+              </Button>
+            ) : (
+              <Button onClick={openCreateMission} size="sm">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Nouvelle mission</span>
+              </Button>
+            )}
           </div>
         </header>
 
         <div className="flex-1 p-4 sm:p-6 overflow-y-auto bg-[#FFF8E9]">
+          {/* ==================== AESH TAB ==================== */}
+          {adminTab === 'aesh' && (
+            <div className="space-y-6">
+              {/* AESH Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#2A46E6]">{aeshUsers.length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Comptes AESH</div>
+                </Card>
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#1D2445]">{aeshMissions.length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Missions totales</div>
+                </Card>
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#1c5c2e]">{aeshCandidatures.filter(c => c.statut === 'validee').length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Candidatures validées</div>
+                </Card>
+              </div>
+
+              {/* Missions table */}
+              <div>
+                <h2 className="font-display font-bold text-lg text-[#1D2445] mb-3">Missions</h2>
+                <Card className="!p-0 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-[#E6E1D6] bg-[#FFF8E9]/50">
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">AESH</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Élève</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">École</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Trouble</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Horaires</th>
+                          <th className="py-3 px-4 text-center text-xs font-bold text-[#5D6485] uppercase tracking-wider">Statut</th>
+                          <th className="py-3 px-4 text-end text-xs font-bold text-[#5D6485] uppercase tracking-wider">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aeshMissions.length === 0 ? (
+                          <tr><td colSpan={7} className="px-4 py-8 text-center text-[#5D6485]">Aucune mission</td></tr>
+                        ) : aeshMissions.map((m) => (
+                          <tr key={m.id} className="border-b border-[#E6E1D6]/50 hover:bg-[#FFF8E9]/30 transition">
+                            <td className="py-3 px-4 font-medium text-[#1D2445]">{m.aesh_name || m.aesh_email}</td>
+                            <td className="py-3 px-4 text-[#1D2445]">{m.eleve}</td>
+                            <td className="py-3 px-4 text-[#5D6485]">{m.ecole}</td>
+                            <td className="py-3 px-4">
+                              <span className="px-2 py-0.5 rounded-md bg-[#FFF5D6] text-[10px] font-bold text-[#7a5800] border border-[#FFC629]">{m.type_trouble}</span>
+                            </td>
+                            <td className="py-3 px-4 text-[#5D6485]">{m.jour} {m.heure_debut}–{m.heure_fin}</td>
+                            <td className="py-3 px-4 text-center">
+                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${m.statut === 'active' ? 'bg-[#E9F9ED] text-[#1c5c2e] border border-[#BDEAC7]' : 'bg-[#F5F3EE] text-[#5D6485] border border-[#E6E1D6]'}`}>
+                                {m.statut === 'active' ? 'Active' : m.statut}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center justify-end gap-1">
+                                <Button size="icon" variant="ghost" onClick={() => openEditMission(m)} className="h-8 w-8">
+                                  <Edit3 className="w-3.5 h-3.5 text-[#2A46E6]" />
+                                </Button>
+                                <Button size="icon" variant="ghost" onClick={() => setDeleteMissionConfirm(m)} className="h-8 w-8">
+                                  <Trash2 className="w-3.5 h-3.5 text-[#FF8E7A]" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+
+              {/* Candidatures */}
+              <div>
+                <h2 className="font-display font-bold text-lg text-[#1D2445] mb-3">Candidatures</h2>
+                <Card className="!p-0 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-[#E6E1D6] bg-[#FFF8E9]/50">
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">AESH</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Email</th>
+                          <th className="py-3 px-4 text-center text-xs font-bold text-[#5D6485] uppercase tracking-wider">Statut</th>
+                          <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Date</th>
+                          <th className="py-3 px-4 text-end text-xs font-bold text-[#5D6485] uppercase tracking-wider">Changer statut</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aeshCandidatures.length === 0 ? (
+                          <tr><td colSpan={5} className="px-4 py-8 text-center text-[#5D6485]">Aucune candidature</td></tr>
+                        ) : aeshCandidatures.map((c) => (
+                          <tr key={c.aesh_id} className="border-b border-[#E6E1D6]/50 hover:bg-[#FFF8E9]/30 transition">
+                            <td className="py-3 px-4 font-medium text-[#1D2445]">{c.aesh_name}</td>
+                            <td className="py-3 px-4 text-[#5D6485]">{c.aesh_email}</td>
+                            <td className="py-3 px-4 text-center">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                c.statut === 'validee' ? 'bg-[#E9F9ED] text-[#1c5c2e]'
+                                : c.statut === 'en_cours' ? 'bg-[#EEF2FF] text-[#2A46E6]'
+                                : 'bg-[#FFF5D6] text-[#7a5800]'
+                              }`}>
+                                {c.statut === 'validee' ? 'Validée' : c.statut === 'en_cours' ? 'En cours' : 'Nouvelle'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-[#5D6485] text-xs">
+                              {c.date_mise_a_jour ? new Date(c.date_mise_a_jour).toLocaleDateString('fr-FR') : '-'}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center justify-end gap-1">
+                                {(['nouvelle', 'en_cours', 'validee'] as const).map((s) => (
+                                  <button
+                                    key={s}
+                                    onClick={() => updateCandidatureMut.mutate({ aesh_id: c.aesh_id, statut: s })}
+                                    disabled={c.statut === s}
+                                    className={`px-2 py-1 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                                      c.statut === s ? 'bg-[#2A46E6] text-white' : 'bg-[#EEF2FF] text-[#5D6485] hover:bg-[#CFD9FF]'
+                                    }`}
+                                  >
+                                    {s === 'validee' ? 'Validée' : s === 'en_cours' ? 'En cours' : 'Nouvelle'}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== USERS TAB ==================== */}
+          {adminTab === 'users' && (<>
           {/* Stats cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <Card className="!p-4 text-center">
@@ -324,8 +574,78 @@ export const AdminPage: React.FC = () => {
               </div>
             </Card>
           )}
+        </>)}
         </div>
       </div>
+
+      {/* Create / Edit Mission Modal */}
+      <Modal open={missionModal} onClose={() => setMissionModal(false)} title={editingMission ? 'Modifier la mission' : 'Nouvelle mission'}>
+        <form onSubmit={handleMissionSubmit} className="space-y-4">
+          <div>
+            <label className="text-xs font-bold text-[#5D6485] uppercase tracking-wider mb-1.5 block">AESH</label>
+            <select
+              value={missionForm.aesh_id}
+              onChange={(e) => setMissionForm({ ...missionForm, aesh_id: Number(e.target.value) })}
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E1D6] bg-white text-sm text-[#1D2445] focus:outline-none focus:ring-2 focus:ring-[#2A46E6]/30"
+            >
+              <option value={0}>-- Sélectionner --</option>
+              {aeshUsers.map((u) => (
+                <option key={u.id} value={u.id}>{u.nom_enfant || u.nom_parent} ({u.email})</option>
+              ))}
+            </select>
+          </div>
+          <Input value={missionForm.eleve} onChange={(e) => setMissionForm({ ...missionForm, eleve: e.target.value })} placeholder="Nom de l'élève" required />
+          <Input value={missionForm.ecole} onChange={(e) => setMissionForm({ ...missionForm, ecole: e.target.value })} placeholder="École" />
+          <Input value={missionForm.type_trouble} onChange={(e) => setMissionForm({ ...missionForm, type_trouble: e.target.value })} placeholder="Type de trouble (Dyslexie, Dyspraxie...)" />
+          <div>
+            <label className="text-xs font-bold text-[#5D6485] mb-1.5 block">Jours</label>
+            <div className="flex flex-wrap gap-1.5">
+              {DAYS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => toggleDay(d)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    missionForm.jours.includes(d)
+                      ? 'bg-[#2A46E6] text-white'
+                      : 'bg-[#EEF2FF] text-[#5D6485] hover:bg-[#CFD9FF]'
+                  }`}
+                >
+                  {d.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-bold text-[#5D6485] mb-1 block">Début</label>
+              <Input type="time" value={missionForm.heure_debut} onChange={(e) => setMissionForm({ ...missionForm, heure_debut: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[#5D6485] mb-1 block">Fin</label>
+              <Input type="time" value={missionForm.heure_fin} onChange={(e) => setMissionForm({ ...missionForm, heure_fin: e.target.value })} />
+            </div>
+          </div>
+          <Button type="submit" className="w-full" disabled={createMissionMut.isPending || updateMissionMut.isPending || !missionForm.aesh_id || missionForm.jours.length === 0}>
+            {editingMission ? 'Mettre à jour' : `Créer ${missionForm.jours.length > 1 ? missionForm.jours.length + ' missions' : 'la mission'}`}
+          </Button>
+        </form>
+      </Modal>
+
+      {/* Delete Mission Confirmation */}
+      <Modal open={!!deleteMissionConfirm} onClose={() => setDeleteMissionConfirm(null)} title="Supprimer cette mission ?">
+        <div className="space-y-4">
+          <p className="text-sm text-[#5D6485]">
+            Supprimer la mission de {deleteMissionConfirm?.eleve} ({deleteMissionConfirm?.jour} {deleteMissionConfirm?.heure_debut}) ?
+          </p>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setDeleteMissionConfirm(null)}>Annuler</Button>
+            <Button variant="danger" className="flex-1" onClick={() => deleteMissionConfirm && deleteMissionMut.mutate(deleteMissionConfirm.id)} disabled={deleteMissionMut.isPending}>
+              Supprimer
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Create / Edit Modal */}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editingUser ? t('admin.editAccount') : t('admin.newAccount')}>

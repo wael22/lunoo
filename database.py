@@ -170,6 +170,45 @@ def init_db():
         )
     """)
 
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS aesh_missions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            aesh_id INTEGER NOT NULL,
+            eleve TEXT NOT NULL,
+            ecole TEXT DEFAULT '',
+            type_trouble TEXT DEFAULT '',
+            jour TEXT DEFAULT '',
+            heure_debut TEXT DEFAULT '',
+            heure_fin TEXT DEFAULT '',
+            statut TEXT DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (aesh_id) REFERENCES users(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS aesh_candidatures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            aesh_id INTEGER NOT NULL UNIQUE,
+            statut TEXT DEFAULT 'nouvelle',
+            date_soumission TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            date_mise_a_jour TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (aesh_id) REFERENCES users(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS aesh_profiles (
+            aesh_id INTEGER PRIMARY KEY,
+            telephone TEXT DEFAULT '',
+            region TEXT DEFAULT '',
+            specialites TEXT DEFAULT '',
+            disponibilites TEXT DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (aesh_id) REFERENCES users(id)
+        )
+    """)
+
     cursor.execute("SELECT COUNT(*) FROM lessons")
     if cursor.fetchone()[0] == 0:
         cursor.execute("""
@@ -187,6 +226,7 @@ def init_db():
         ("teacher", "Professeur LUNOO", "Classe A", "teacher@lunoo.local", "teacher1234"),
         ("parent", "Parent Démo", "Enfant", "parent@lunoo.local", "parent1234"),
         ("child", "Parent Démo", "Enfant", "enfant@lunoo.local", "enfant1234"),
+        ("aesh", "AESH Démo", "AESH", "aesh@lunoo.local", "aesh1234"),
     ]
     for role, nom_parent, nom_enfant, email, raw_pw in demo_accounts:
         cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
@@ -194,6 +234,30 @@ def init_db():
             cursor.execute(
                 "INSERT INTO users (role, nom_parent, nom_enfant, email, password_hash) VALUES (?, ?, ?, ?, ?)",
                 (role, nom_parent, nom_enfant, email, pwd_context.hash(raw_pw)),
+            )
+
+    # Seed AESH demo data
+    aesh_row = cursor.execute("SELECT id FROM users WHERE email = 'aesh@lunoo.local'").fetchone()
+    if aesh_row:
+        aesh_id = aesh_row[0]
+        if not cursor.execute("SELECT id FROM aesh_candidatures WHERE aesh_id = ?", (aesh_id,)).fetchone():
+            cursor.execute("INSERT INTO aesh_candidatures (aesh_id, statut) VALUES (?, 'en_cours')", (aesh_id,))
+        if not cursor.execute("SELECT aesh_id FROM aesh_profiles WHERE aesh_id = ?", (aesh_id,)).fetchone():
+            cursor.execute(
+                "INSERT INTO aesh_profiles (aesh_id, telephone, region, specialites, disponibilites) VALUES (?, ?, ?, ?, ?)",
+                (aesh_id, "06 12 34 56 78", "Île-de-France", "Dyslexie, Dyspraxie", "Lundi-Vendredi 8h-16h"),
+            )
+        if not cursor.execute("SELECT id FROM aesh_missions WHERE aesh_id = ?", (aesh_id,)).fetchone():
+            missions = [
+                (aesh_id, "Enfant", "École Molière", "Dyslexie", "Lundi", "08:30", "11:30", "active"),
+                (aesh_id, "Enfant", "École Molière", "Dyslexie", "Mardi", "08:30", "11:30", "active"),
+                (aesh_id, "Enfant", "École Molière", "Dyslexie", "Jeudi", "13:30", "16:00", "active"),
+                (aesh_id, "Lina B.", "École Victor Hugo", "Dyspraxie", "Mercredi", "09:00", "12:00", "active"),
+                (aesh_id, "Lina B.", "École Victor Hugo", "Dyspraxie", "Vendredi", "09:00", "12:00", "active"),
+            ]
+            cursor.executemany(
+                "INSERT INTO aesh_missions (aesh_id, eleve, ecole, type_trouble, jour, heure_debut, heure_fin, statut) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                missions,
             )
 
     conn.commit()

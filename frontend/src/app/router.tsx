@@ -11,6 +11,7 @@ import { TeacherPortalPage } from '@/pages/TeacherPortalPage';
 import { ParentPortalPage } from '@/pages/ParentPortalPage';
 import { HandwritingScanPage } from '@/pages/HandwritingScanPage';
 import { AdminPage } from '@/pages/AdminPage';
+import { AeshPortalPage } from '@/pages/AeshPortalPage';
 
 export const AppRouter: React.FC = () => {
   return (
@@ -58,6 +59,14 @@ export const AppRouter: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['teacher', 'admin']}>
                 <TeacherPortalPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/aesh"
+            element={
+              <ProtectedRoute allowedRoles={['aesh', 'admin']}>
+                <AeshPortalPage />
               </ProtectedRoute>
             }
           />

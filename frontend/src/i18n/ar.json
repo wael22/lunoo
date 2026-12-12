@@ -116,7 +116,8 @@
       "parent": "ولي أمر",
       "child": "طفل",
       "teacher": "معلم",
-      "admin": "مدير"
+      "admin": "مدير",
+      "aesh": "مرافق تربوي"
     },
     "submitLogin": "دخول",
     "submitRegister": "تسجيل",
@@ -480,5 +481,34 @@
     "extract": "استخراج النص",
     "sendToReader": "إرسال إلى القارئ",
     "recognizedText": "النص المستخرج (قابل للتعديل)"
+  },
+  "aesh": {
+    "dashboard": "لوحة التحكم",
+    "missions": "مهامي",
+    "planning": "جدولي",
+    "profile": "ملفي الشخصي",
+    "candidature": "متابعة الترشح",
+    "welcome": "مرحباً {{name}}، هذا فضاء AESH الخاص بك",
+    "welcomeSub": "إدارة المهام والجدول والملف الشخصي",
+    "activeMissions": "المهام الجارية",
+    "nextIntervention": "التدخل القادم",
+    "noMission": "لا توجد مهمة",
+    "candidatureStatus": "حالة الترشح",
+    "student": "التلميذ",
+    "school": "المدرسة",
+    "trouble": "نوع الاضطراب",
+    "schedule": "المواعيد",
+    "status": "الحالة",
+    "noMissions": "لا توجد مهام مسندة",
+    "noSlot": "لا يوجد تدخل",
+    "phone": "الهاتف",
+    "region": "المنطقة",
+    "specialties": "التخصصات",
+    "availability": "أوقات التواجد",
+    "save": "تحديث",
+    "saved": "تم الحفظ",
+    "candidatureTracking": "متابعة ترشحي",
+    "candidatureDesc": "تابع تقدم ملفك",
+    "noCandidature": "لا يوجد ترشح"
   }
 }

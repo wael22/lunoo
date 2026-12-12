@@ -47,6 +47,8 @@ export const LoginPage: React.FC = () => {
         navigate('/teacher', { replace: true });
       } else if (user.role === 'parent') {
         navigate('/parent', { replace: true });
+      } else if (user.role === 'aesh') {
+        navigate('/aesh', { replace: true });
       } else {
         navigate('/child', { replace: true });
       }
