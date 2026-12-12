@@ -20,7 +20,6 @@ import {
   Zap,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import lunooLogo from '@/assets/lunoo-logo.png';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MASCOT_SKINS, useGamificationStore } from '@/store/useGamificationStore';
 import { useReaderStore } from '@/store/useReaderStore';
@@ -270,12 +269,8 @@ export const ChildPortalPage: React.FC = () => {
               : '-translate-x-full lg:translate-x-0',
         ].join(' ')}
       >
-        {/* Logo */}
-        <div className="p-5 pb-4">
-          <img src={lunooLogo} alt="LUNOO" className="h-10 w-auto object-contain" />
-        </div>
-
         {/* Nav items */}
+        <div className="pt-4" />
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
           {sidebarItems.map((item) => {
             const Icon = item.icon;
