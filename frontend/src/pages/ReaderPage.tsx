@@ -776,77 +776,73 @@ export const ReaderPage: React.FC = () => {
       )}
 
       {/* ═══════ TOP BAR ═══════ */}
-      <div className="bg-white border border-[#E6E1D6] rounded-2xl px-4 py-2.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl hover:bg-[#EEF2FF] transition cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5 text-[#5D6485]" />
-            </button>
+      <div className="bg-white border border-[#E6E1D6] rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          className="h-9 w-9 shrink-0 flex items-center justify-center rounded-xl hover:bg-[#EEF2FF] transition cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5 text-[#5D6485]" />
+        </button>
 
-            <select
-              aria-label={t('reader.selectLesson')}
-              value={selectedIdx}
-              onChange={(e) => {
-                stopAllAudio();
-                setSelectedIdx(Number(e.target.value));
-                setRevealedWords({});
-              }}
-              className="h-9 px-3 rounded-xl border border-[#E6E1D6] bg-white font-bold text-sm min-w-0 text-[#1D2445]"
-            >
-              {allLessons.map((l, idx) => (
-                <option key={l.id} value={idx}>
-                  {l.titre}
-                </option>
-              ))}
-            </select>
+        <select
+          aria-label={t('reader.selectLesson')}
+          value={selectedIdx}
+          onChange={(e) => {
+            stopAllAudio();
+            setSelectedIdx(Number(e.target.value));
+            setRevealedWords({});
+          }}
+          className="h-9 px-3 rounded-xl border border-[#E6E1D6] bg-white font-bold text-sm text-[#1D2445]"
+        >
+          {allLessons.map((l, idx) => (
+            <option key={l.id} value={idx}>
+              {l.titre}
+            </option>
+          ))}
+        </select>
 
-            <button
-              type="button"
-              onClick={() => setReadingLang(readingLang === 'ar' ? 'fr' : 'ar')}
-              className="h-9 px-3 shrink-0 rounded-xl border border-[#E6E1D6] text-xs font-bold text-[#5D6485] hover:bg-[#EEF2FF] transition cursor-pointer"
-            >
-              {readingLang === 'ar' ? 'AR' : 'FR'}
-            </button>
-          </div>
+        <button
+          type="button"
+          onClick={() => setReadingLang(readingLang === 'ar' ? 'fr' : 'ar')}
+          className="h-9 px-3 shrink-0 rounded-xl border border-[#E6E1D6] text-xs font-bold text-[#5D6485] hover:bg-[#EEF2FF] transition cursor-pointer"
+        >
+          {readingLang === 'ar' ? 'AR' : 'FR'}
+        </button>
 
+        <ReadingTimer onComplete={() => finishSession()} resetKey={timerResetKey} />
+
+        {isPlayingAll && (
           <button
             type="button"
-            onClick={finishSession}
-            className="h-9 px-4 shrink-0 flex items-center gap-2 rounded-xl bg-[#2A46E6] text-white text-sm font-bold hover:bg-[#1D3AD4] transition cursor-pointer"
+            onClick={isPaused ? resumeAudio : pauseAudio}
+            className="h-9 w-9 flex items-center justify-center rounded-xl border border-[#E6E1D6] hover:bg-[#EEF2FF] transition cursor-pointer"
           >
-            <Trophy className="w-4 h-4" />
-            {t('reader.endSession')}
+            {isPaused ? <Play className="w-4 h-4 text-[#2A46E6]" /> : <Pause className="w-4 h-4 text-[#5D6485]" />}
           </button>
-        </div>
+        )}
 
-        <div className="flex items-center gap-2.5">
-          <ReadingTimer onComplete={() => finishSession()} resetKey={timerResetKey} />
-
-          {isPlayingAll && (
-            <button
-              type="button"
-              onClick={isPaused ? resumeAudio : pauseAudio}
-              className="h-9 w-9 flex items-center justify-center rounded-xl border border-[#E6E1D6] hover:bg-[#EEF2FF] transition cursor-pointer"
-            >
-              {isPaused ? <Play className="w-4 h-4 text-[#2A46E6]" /> : <Pause className="w-4 h-4 text-[#5D6485]" />}
-            </button>
-          )}
-
-          {combo > 0 && (
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFEDE9] text-sm font-bold text-[#FF8E7A]">
-              <span>x{combo}</span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EEF2FF] text-sm font-bold text-[#2A46E6]">
-            <Zap className="w-3.5 h-3.5" />
-            <span>+{useGamificationStore.getState().xp} XP</span>
+        {combo > 0 && (
+          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFEDE9] text-sm font-bold text-[#FF8E7A]">
+            <span>x{combo}</span>
           </div>
+        )}
+
+        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EEF2FF] text-sm font-bold text-[#2A46E6]">
+          <Zap className="w-3.5 h-3.5" />
+          <span>+{useGamificationStore.getState().xp} XP</span>
         </div>
+
+        <div className="flex-1" />
+
+        <button
+          type="button"
+          onClick={finishSession}
+          className="h-9 px-4 shrink-0 flex items-center gap-2 rounded-xl bg-[#2A46E6] text-white text-sm font-bold hover:bg-[#1D3AD4] transition cursor-pointer"
+        >
+          <Trophy className="w-4 h-4" />
+          {t('reader.endSession')}
+        </button>
       </div>
 
       {/* ═══════ MODE TABS ═══════ */}
