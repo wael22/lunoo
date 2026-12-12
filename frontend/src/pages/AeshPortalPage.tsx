@@ -21,7 +21,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { api } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Input, Textarea } from '@/components/ui/Input';
+import { Input } from '@/components/ui/Input';
 import type { AeshMission, AeshProfile } from '@/types';
 
 type AeshTab = 'dashboard' | 'missions' | 'planning' | 'profil' | 'candidature';

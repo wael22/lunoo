@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Briefcase,
-  Calendar,
-  CheckCircle2,
   Edit3,
   Key,
   LogOut,
@@ -13,7 +11,6 @@ import {
   Plus,
   Power,
   Search,
-  Shield,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -172,7 +169,8 @@ export const AdminPage: React.FC = () => {
   const handleMissionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editingMission) {
-      updateMissionMut.mutate({ ...missionForm, jour: missionForm.jours[0], id: editingMission.id });
+      const { jours, ...rest } = missionForm;
+      updateMissionMut.mutate({ ...rest, jour: jours[0], id: editingMission.id } as any);
     } else {
       for (const jour of missionForm.jours) {
         await api.post('/api/admin/aesh/missions', { ...missionForm, jour });
