@@ -26,7 +26,6 @@ import {
   MessageSquare,
   Send,
   UserCheck,
-  User as UserIcon,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { sessionsService } from '@/services/sessions.service';
@@ -119,8 +118,7 @@ function buildSessionRows(
 /*  COMPONENT                                                          */
 /* ================================================================== */
 export const ParentPortalPage: React.FC = () => {
-  const { t, i18n } = useTranslation();
-  const isRtl = i18n.language === 'ar';
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
 
   const [childName, setChildName] = useState(user?.nom_enfant || 'Enfant');

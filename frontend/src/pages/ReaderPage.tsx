@@ -6,8 +6,6 @@ import confetti from 'canvas-confetti';
 import {
   BookOpen,
   Calculator,
-  Camera,
-  CameraOff,
   ChevronLeft,
   EyeOff,
   Focus,
@@ -55,7 +53,6 @@ import {
 import { useFaceMonitor } from '@/features/camera/useFaceMonitor';
 import { CameraCalibrationModal } from '@/features/camera/CameraCalibrationModal';
 import { ReadingTimer } from '@/features/timer/ReadingTimer';
-import { Mascot } from '@/components/common/Mascot';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -103,7 +100,7 @@ export const ReaderPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const studentName = user?.nom_enfant || 'Enfant';
 
-  const { activeSkin, coins, combo, addCoins, addXp, setCombo, syncToServer } = useGamificationStore();
+  const { coins, combo, addCoins, addXp, setCombo, syncToServer } = useGamificationStore();
   const {
     customLesson,
     readingLang,
@@ -170,7 +167,7 @@ export const ReaderPage: React.FC = () => {
   const [revealedWords, setRevealedWords] = useState<Record<string, boolean>>({});
   const [isPlayingAll, setIsPlayingAll] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [statusText, setStatusText] = useState(() => t('reader.statusReady'));
+  const [, setStatusText] = useState(() => t('reader.statusReady'));
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const karaokeTimerRef = useRef<number | null>(null);
@@ -580,9 +577,10 @@ export const ReaderPage: React.FC = () => {
   // Echo mode state
   const [echoFeedback, setEchoFeedback] = useState('');
   const handleEchoSpeak = (targetSentence: string) => {
+    type SRInstance = { lang: string; onresult: (ev: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void; onerror: () => void; onend: () => void; start: () => void };
     const w = window as unknown as {
-      webkitSpeechRecognition?: new () => { lang: string; onresult: (ev: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void; start: () => void };
-      SpeechRecognition?: new () => { lang: string; onresult: (ev: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void; start: () => void };
+      webkitSpeechRecognition?: new () => SRInstance;
+      SpeechRecognition?: new () => SRInstance;
     };
     const SR = w.webkitSpeechRecognition || w.SpeechRecognition;
     if (!SR) {

@@ -24,7 +24,7 @@ import lunooLogo from '@/assets/lunoo-logo.png';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MASCOT_SKINS, useGamificationStore } from '@/store/useGamificationStore';
 import { useReaderStore } from '@/store/useReaderStore';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { lessonsService } from '@/services/lessons.service';
 import { usersService } from '@/services/users.service';
 import { geminiService } from '@/services/gemini.service';
@@ -83,7 +83,6 @@ export const ChildPortalPage: React.FC = () => {
   const { xp, coins, hearts, combo, activeSkin, unlockedSkins, loadFromServer, unlockOrEquipSkin } =
     useGamificationStore();
   const setCustomLesson = useReaderStore((s) => s.setCustomLesson);
-  const qc = useQueryClient();
 
   /* ---- state ---- */
   const [keywords, setKeywords] = useState('');
@@ -620,7 +619,7 @@ export const ChildPortalPage: React.FC = () => {
                           N{lesson.niveau}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-[#FFF8E9] text-[10px] font-bold text-[#5D6485] border border-[#E6E1D6]">
-                          {/[؀-ۿ]/.test(lesson.titre) ? 'AR' : 'FR'}
+                          {lang === 'ar' ? 'AR' : 'FR'}
                         </span>
                       </div>
 

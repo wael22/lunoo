@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Battery,
-  BookOpen,
   Check,
   Eye,
   EyeOff,
