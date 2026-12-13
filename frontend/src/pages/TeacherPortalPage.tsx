@@ -52,9 +52,9 @@ function generateMockHeatmap(text: string): Record<string, number> {
   return mock;
 }
 
-function mockProgress(id: number): number {
-  const v = [92, 78, 65, 88, 45, 71, 83, 56, 94, 67];
-  return v[id % v.length];
+function computeProgress(sessionCount: number): number {
+  if (sessionCount === 0) return 0;
+  return Math.min(100, Math.round(sessionCount * 10));
 }
 
 function progressColor(pct: number): string {
@@ -102,7 +102,7 @@ export const TeacherPortalPage: React.FC = () => {
   const [wordTokens, setWordTokens] = useState<{ word: string; hidden: boolean }[]>([]);
 
   /* --- analytics --- */
-  const [studentQuery, setStudentQuery] = useState('Enfant');
+  const [studentQuery, setStudentQuery] = useState('');
   const [selectedSession, setSelectedSession] = useState<SessionRecord | null>(null);
   const [heatmapText, setHeatmapText] = useState('');
 
@@ -125,6 +125,12 @@ export const TeacherPortalPage: React.FC = () => {
   const { data: users = [] } = useQuery({
     queryKey: ['admin-users'],
     queryFn: usersService.getUsers,
+    enabled: tab === 'students',
+  });
+
+  const { data: studentsProgress = {} } = useQuery({
+    queryKey: ['students-progress'],
+    queryFn: sessionsService.getStudentsProgress,
     enabled: tab === 'students',
   });
 
@@ -595,7 +601,7 @@ export const TeacherPortalPage: React.FC = () => {
                             <Zap className="w-4 h-4 text-[#FFC629]" />
                           </div>
                           <div>
-                            <div className="text-lg font-extrabold text-[#1D2445] leading-tight">+45 XP</div>
+                            <div className="text-lg font-extrabold text-[#1D2445] leading-tight">+{Math.max(10, Math.round((selectedSession?.temps_secondes || 60) / 6))} XP</div>
                             <div className="text-[11px] text-[#5D6485] font-medium">{t('teacher.rewards')}</div>
                           </div>
                         </div>
@@ -769,7 +775,8 @@ export const TeacherPortalPage: React.FC = () => {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {filteredUsers.map((u) => {
-                    const pct = mockProgress(u.id);
+                    const stats = studentsProgress[u.nom_enfant] || { sessions: 0, total_time: 0 };
+                    const pct = computeProgress(stats.sessions);
                     const color = progressColor(pct);
                     const initials = (u.nom_enfant?.[0] || u.nom_parent?.[0] || '?').toUpperCase();
                     return (

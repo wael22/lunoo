@@ -42,6 +42,11 @@ export const sessionsService = {
     await api.post('/api/gamification', state);
   },
 
+  async getStudentsProgress(): Promise<Record<string, { sessions: number; total_time: number }>> {
+    const { data } = await api.get('/api/students-progress');
+    return data;
+  },
+
   async logGuardianEvent(payload: {
     nom_eleve: string;
     event_type: 'distraction' | 'too_close' | 'fatigue' | 'slowdown' | 'blink_spike';

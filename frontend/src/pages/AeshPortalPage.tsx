@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  BookOpen,
   Briefcase,
   Calendar,
   CheckCircle2,
@@ -14,19 +15,25 @@ import {
   Menu,
   Save,
   School,
+  Send,
   User,
+  UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import lunooLogo from '@/assets/lunoo-logo.png';
 import { useAuthStore } from '@/store/useAuthStore';
 import { api } from '@/services/api';
+import { sessionsService } from '@/services/sessions.service';
+import { usersService } from '@/services/users.service';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import type { AeshMission, AeshProfile } from '@/types';
 
-type AeshTab = 'dashboard' | 'missions' | 'planning' | 'profil' | 'candidature';
+type AeshTab = 'dashboard' | 'missions' | 'planning' | 'eleves' | 'profil' | 'candidature';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
@@ -52,6 +59,7 @@ export const AeshPortalPage: React.FC = () => {
     { id: 'dashboard', icon: Home, label: t('aesh.dashboard', 'Tableau de bord') },
     { id: 'missions', icon: Briefcase, label: t('aesh.missions', 'Mes Missions') },
     { id: 'planning', icon: Calendar, label: t('aesh.planning', 'Mon Planning') },
+    { id: 'eleves', icon: Users, label: t('aesh.myStudents', 'Mes Élèves') },
     { id: 'profil', icon: User, label: t('aesh.profile', 'Mon Profil') },
     { id: 'candidature', icon: FileText, label: t('aesh.candidature', 'Suivi candidature') },
   ];
@@ -75,6 +83,43 @@ export const AeshPortalPage: React.FC = () => {
   const { data: candidature } = useQuery({
     queryKey: ['aesh-candidature'],
     queryFn: () => api.get('/api/aesh/candidature').then((r) => r.data),
+  });
+
+  /* ==================== students (follow requests) ==================== */
+  const [followEmail, setFollowEmail] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
+
+  const { data: myStudents = [] } = useQuery({
+    queryKey: ['aesh-my-students'],
+    queryFn: usersService.getMyStudents,
+    enabled: tab === 'eleves' || tab === 'dashboard',
+  });
+
+  const { data: followData } = useQuery({
+    queryKey: ['aesh-follow-requests'],
+    queryFn: usersService.getFollowRequests,
+    enabled: tab === 'eleves',
+  });
+
+  const { data: studentSessions = [] } = useQuery({
+    queryKey: ['aesh-student-sessions', selectedStudent],
+    queryFn: () => sessionsService.getStudentSessions(selectedStudent!),
+    enabled: tab === 'eleves' && !!selectedStudent,
+  });
+
+  const { data: studentWords = [] } = useQuery({
+    queryKey: ['aesh-student-words', selectedStudent],
+    queryFn: () => sessionsService.getDifficultWords(selectedStudent!),
+    enabled: tab === 'eleves' && !!selectedStudent,
+  });
+
+  const sendFollowMut = useMutation({
+    mutationFn: (email: string) => usersService.sendFollowRequest(email),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['aesh-follow-requests'] });
+      qc.invalidateQueries({ queryKey: ['aesh-my-students'] });
+      setFollowEmail('');
+    },
   });
 
   /* ==================== profile form ==================== */
@@ -188,11 +233,17 @@ export const AeshPortalPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <Card className="p-5 flex flex-col items-center text-center border border-[#E6E1D6]">
                   <Briefcase className="w-8 h-8 text-[#2A46E6] mb-2" />
                   <span className="text-3xl font-bold text-[#1D2445]">{dashboard?.missions_count ?? 0}</span>
                   <span className="text-xs text-[#5D6485] mt-1">{t('aesh.activeMissions', 'Missions en cours')}</span>
+                </Card>
+
+                <Card className="p-5 flex flex-col items-center text-center border border-[#E6E1D6]">
+                  <Users className="w-8 h-8 text-[#1c5c2e] mb-2" />
+                  <span className="text-3xl font-bold text-[#1D2445]">{myStudents.length}</span>
+                  <span className="text-xs text-[#5D6485] mt-1">{t('aesh.linkedStudents', 'Élèves suivis')}</span>
                 </Card>
 
                 <Card className="p-5 flex flex-col items-center text-center border border-[#E6E1D6]">
@@ -316,6 +367,199 @@ export const AeshPortalPage: React.FC = () => {
                   )}
                 </Card>
               ))}
+            </div>
+          )}
+
+          {/* ==================== MES ÉLÈVES ==================== */}
+          {tab === 'eleves' && (
+            <div className="space-y-6">
+              {/* Link student */}
+              <Card className="border border-[#E6E1D6] p-5 space-y-4">
+                <div className="flex items-center gap-2">
+                  <Send className="w-5 h-5 text-[#2A46E6]" />
+                  <h3 className="font-display font-bold text-[#1D2445]">{t('follow.sendRequest', 'Lier un élève')}</h3>
+                </div>
+                <p className="text-xs text-[#5D6485]">{t('aesh.linkStudentDesc', 'Entrez l\'email du compte enfant pour envoyer une demande de suivi.')}</p>
+                <form
+                  onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+                  className="flex gap-2"
+                >
+                  <Input
+                    type="email"
+                    value={followEmail}
+                    onChange={(e) => setFollowEmail(e.target.value)}
+                    placeholder={t('follow.emailPlaceholder', 'Email de l\'élève')}
+                    className="flex-1"
+                  />
+                  <Button type="submit" size="sm" disabled={sendFollowMut.isPending}>
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </form>
+                {sendFollowMut.isSuccess && (
+                  <p className="text-xs text-[#1c5c2e] font-semibold">{t('follow.requestSent', 'Demande envoyée !')}</p>
+                )}
+
+                {/* Pending sent requests */}
+                {followData?.sent && followData.sent.length > 0 && (
+                  <div className="space-y-2 mt-2">
+                    <h4 className="text-xs font-bold text-[#5D6485] uppercase tracking-wider">{t('follow.sent', 'Demandes envoyées')}</h4>
+                    {followData.sent.map((r: any) => (
+                      <div key={r.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFF8E9] border border-[#E6E1D6]">
+                        <span className="text-sm text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
+                        <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                          {r.status === 'accepted' ? 'Acceptée' : r.status === 'rejected' ? 'Refusée' : 'En attente'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              {/* Linked students */}
+              {myStudents.length > 0 && (
+                <Card className="border border-[#E6E1D6] p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="w-5 h-5 text-[#1c5c2e]" />
+                    <h3 className="font-display font-bold text-[#1D2445]">{t('aesh.myStudents', 'Mes Élèves')}</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {myStudents.map((s: any) => {
+                      const isActive = selectedStudent === s.nom_enfant;
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => setSelectedStudent(isActive ? null : s.nom_enfant)}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition cursor-pointer ${
+                            isActive
+                              ? 'bg-[#2A46E6] text-white border-[#2A46E6]'
+                              : 'bg-[#E9F9ED] border-[#BDEAC7] hover:bg-[#D4F4DD]'
+                          }`}
+                        >
+                          <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-[#BDEAC7] text-[#1c5c2e]'
+                          }`}>
+                            {s.nom_enfant?.[0]?.toUpperCase() || '?'}
+                          </div>
+                          <span className="text-sm font-semibold">{s.nom_enfant}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
+
+              {/* Student data */}
+              {selectedStudent && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#3B6CFF] to-[#6B5BFF] flex items-center justify-center text-white text-lg font-bold">
+                      {selectedStudent[0]?.toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 className="font-display font-bold text-lg text-[#1D2445]">{selectedStudent}</h3>
+                      <p className="text-xs text-[#5D6485]">
+                        {studentSessions.length} {t('aesh.sessionCount', 'séances')} &middot; {studentWords.length} {t('aesh.wordCount', 'mots difficiles')}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* KPI cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Card className="border border-[#E6E1D6] p-4 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] flex items-center justify-center shrink-0">
+                        <BookOpen className="w-5 h-5 text-[#2A46E6]" />
+                      </div>
+                      <div>
+                        <div className="text-xl font-extrabold text-[#1D2445]">{studentSessions.length}</div>
+                        <div className="text-[10px] text-[#5D6485] font-semibold uppercase">{t('aesh.sessions', 'Séances')}</div>
+                      </div>
+                    </Card>
+                    <Card className="border border-[#E6E1D6] p-4 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#FFF5D6] flex items-center justify-center shrink-0">
+                        <Clock className="w-5 h-5 text-[#7a5800]" />
+                      </div>
+                      <div>
+                        <div className="text-xl font-extrabold text-[#1D2445]">
+                          {Math.round(studentSessions.reduce((a: number, s: any) => a + (s.temps_secondes || 0), 0) / 60)} min
+                        </div>
+                        <div className="text-[10px] text-[#5D6485] font-semibold uppercase">{t('aesh.totalTime', 'Temps total')}</div>
+                      </div>
+                    </Card>
+                    <Card className="border border-[#E6E1D6] p-4 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#FFEDE9] flex items-center justify-center shrink-0">
+                        <span className="text-lg">📝</span>
+                      </div>
+                      <div>
+                        <div className="text-xl font-extrabold text-[#1D2445]">{studentWords.length}</div>
+                        <div className="text-[10px] text-[#5D6485] font-semibold uppercase">{t('aesh.difficultWords', 'Mots difficiles')}</div>
+                      </div>
+                    </Card>
+                  </div>
+
+                  {/* Recent sessions */}
+                  {studentSessions.length > 0 && (
+                    <Card className="border border-[#E6E1D6] overflow-hidden !p-0">
+                      <div className="px-5 py-4 border-b border-[#E6E1D6]">
+                        <h4 className="font-display font-bold text-sm text-[#1D2445]">{t('aesh.recentSessions', 'Dernières séances')}</h4>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="bg-[#F5F3EE] text-[#5D6485] text-left">
+                              <th className="px-5 py-2.5 text-xs font-bold uppercase">{t('aesh.lesson', 'Leçon')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold uppercase">{t('aesh.date', 'Date')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold uppercase">{t('aesh.duration', 'Durée')}</th>
+                              <th className="px-4 py-2.5 text-xs font-bold uppercase">{t('aesh.distractions', 'Distractions')}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {studentSessions.slice(0, 8).map((s: any, i: number) => (
+                              <tr key={s.id || i} className="border-t border-[#E6E1D6] hover:bg-[#FAFAF8]">
+                                <td className="px-5 py-3 font-medium text-[#1D2445]">{s.titre}</td>
+                                <td className="px-4 py-3 text-[#5D6485]">{s.date_session || s.date}</td>
+                                <td className="px-4 py-3 text-[#1D2445] font-medium">{Math.round(s.temps_secondes / 60)} min</td>
+                                <td className="px-4 py-3">
+                                  <Badge tone={s.distractions <= 2 ? 'success' : s.distractions <= 5 ? 'warning' : 'alert'}>
+                                    {s.distractions}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                  )}
+
+                  {/* Difficult words */}
+                  {studentWords.length > 0 && (
+                    <Card className="border border-[#E6E1D6] p-5">
+                      <h4 className="font-display font-bold text-sm text-[#1D2445] mb-3">{t('aesh.difficultWords', 'Mots difficiles')}</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {studentWords.slice(0, 20).map((w: any, i: number) => (
+                          <span key={i} className="px-3 py-1.5 rounded-lg bg-[#FFF5D6] border border-[#FFC629] text-xs font-bold text-[#7a5800]">
+                            {w.mot} <span className="opacity-60">×{w.count}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+
+                  {studentSessions.length === 0 && (
+                    <div className="text-center py-8 text-[#5D6485]">
+                      <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                      <p className="text-sm">{t('aesh.noStudentSessions', 'Aucune séance de lecture trouvée pour cet élève')}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {myStudents.length === 0 && !followData?.sent?.length && (
+                <div className="text-center py-12 text-[#5D6485]">
+                  <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <p className="text-sm">{t('aesh.noStudentsYet', 'Aucun élève lié. Envoyez une demande de suivi ci-dessus.')}</p>
+                </div>
+              )}
             </div>
           )}
 

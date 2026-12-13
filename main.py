@@ -541,7 +541,8 @@ async def get_follow_requests(user: dict = Depends(get_current_user)):
 @app.post("/api/follow-requests")
 async def send_follow_request(data: dict, user: dict = Depends(get_current_user)):
     email = data.get("email", "").strip().lower()
-    relation = "parent" if user["role"] == "parent" else "teacher"
+    relation_map = {"parent": "parent", "teacher": "teacher", "aesh": "aesh"}
+    relation = relation_map.get(user["role"], "teacher")
     conn = get_db()
     target = conn.execute("SELECT id, role FROM users WHERE LOWER(email)=?", (email,)).fetchone()
     if not target:
@@ -590,7 +591,8 @@ async def respond_follow_request(req_id: int, data: dict, user: dict = Depends(g
 @app.get("/api/my-students")
 async def get_my_students(user: dict = Depends(get_current_user)):
     conn = get_db()
-    relation = "parent" if user["role"] == "parent" else "teacher"
+    relation_map = {"parent": "parent", "teacher": "teacher", "aesh": "aesh"}
+    relation = relation_map.get(user["role"], "teacher")
     rows = conn.execute(
         """SELECT u.id, u.nom_enfant, u.email FROM follow_requests fr
            JOIN users u ON fr.to_user_id=u.id
@@ -599,6 +601,16 @@ async def get_my_students(user: dict = Depends(get_current_user)):
     ).fetchall()
     conn.close()
     return [{"id": r["id"], "nom_enfant": r["nom_enfant"], "email": r["email"]} for r in rows]
+
+
+@app.get("/api/students-progress")
+async def get_students_progress(user: dict = Depends(require_roles("admin", "teacher", "aesh"))):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT nom_eleve, COUNT(*) as session_count, SUM(temps_secondes) as total_time FROM sessions GROUP BY nom_eleve"
+    ).fetchall()
+    conn.close()
+    return {r["nom_eleve"]: {"sessions": r["session_count"], "total_time": r["total_time"] or 0} for r in rows}
 
 
 # --- NOTIFICATIONS ---

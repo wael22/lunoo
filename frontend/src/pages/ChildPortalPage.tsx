@@ -11,11 +11,13 @@ import {
   Flame,
   Heart,
   Home,
+  Lock,
   LogOut,
   Menu,
   ShoppingBag,
   Sparkles,
   Trophy,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -34,7 +36,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
+
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
@@ -92,11 +94,13 @@ export const ChildPortalPage: React.FC = () => {
   const [generatedStory, setGeneratedStory] = useState<{ titre: string; texte: string } | null>(
     null,
   );
-  const [shopOpen, setShopOpen] = useState(false);
+  const [previewSkin, setPreviewSkin] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('home');
   const [notifOpen, setNotifOpen] = useState(false);
+  const [classCode, setClassCode] = useState('');
+  const [classJoinMsg, setClassJoinMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   /* ---- refs ---- */
   const heroRef = useRef<HTMLDivElement>(null);
@@ -140,6 +144,17 @@ export const ChildPortalPage: React.FC = () => {
   const markAllReadMut = useMutation({
     mutationFn: () => usersService.markAllNotificationsRead(),
     onSuccess: () => refetchNotifs(),
+  });
+
+  const joinClassMut = useMutation({
+    mutationFn: (code: string) => usersService.joinClass(code),
+    onSuccess: () => {
+      setClassJoinMsg({ ok: true, text: t('classes.joinSuccess', 'Vous avez rejoint la classe !') });
+      setClassCode('');
+    },
+    onError: () => {
+      setClassJoinMsg({ ok: false, text: t('classes.joinError', 'Code invalide ou classe introuvable.') });
+    },
   });
 
   const pendingFollows = followData?.received?.filter((r) => r.status === 'pending') || [];
@@ -773,40 +788,70 @@ export const ChildPortalPage: React.FC = () => {
               </div>
               <p className="text-xs text-[#5D6485] mb-4">{t('child.shopSubtitle')}</p>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Mascot preview area */}
+              <div className="flex flex-col items-center mb-5 py-4 rounded-2xl bg-gradient-to-b from-[#EEF2FF] to-[#FFF8E9] border border-[#E6E1D6]/50">
+                <Mascot skin={previewSkin ?? activeSkin} size={100} animate />
+                <p className="mt-2 font-bold text-sm text-[#1D2445]">
+                  {(() => {
+                    const displayId = previewSkin ?? activeSkin;
+                    const s = MASCOT_SKINS.find(sk => sk.id === displayId);
+                    return s ? (i18n.language === 'ar' ? s.nameAr : s.nameFr) : '';
+                  })()}
+                </p>
+                {previewSkin && previewSkin !== activeSkin && (
+                  <span className="text-[10px] text-[#5D6485] mt-0.5">{t('child.shopPreview')}</span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
                 {MASCOT_SKINS.map((skin) => {
                   const owned = unlockedSkins.includes(skin.id);
                   const equipped = activeSkin === skin.id;
+                  const canAfford = coins >= skin.cost;
+                  const isPreviewing = previewSkin === skin.id;
                   return (
                     <button
                       key={skin.id}
+                      onMouseEnter={() => setPreviewSkin(skin.id)}
+                      onMouseLeave={() => setPreviewSkin(null)}
                       onClick={() => unlockOrEquipSkin(skin.id, skin.cost)}
-                      disabled={!owned && coins < skin.cost}
+                      disabled={!owned && !canAfford}
                       className={[
-                        'p-3.5 rounded-2xl border-2 text-center transition cursor-pointer disabled:opacity-50',
+                        'relative p-2.5 rounded-xl border-2 text-center transition-all duration-200 cursor-pointer group',
                         equipped
-                          ? 'border-[#FFC629] bg-[#FFF5D6]'
-                          : 'border-[#E6E1D6] bg-white hover:bg-[#FFF8E9]',
+                          ? 'border-[#FFC629] bg-[#FFF5D6] shadow-[0_0_12px_rgba(255,198,41,0.3)]'
+                          : isPreviewing
+                            ? 'border-[#3B6CFF] bg-[#EEF2FF] scale-105'
+                            : owned
+                              ? 'border-[#BDEAC7] bg-white hover:bg-[#E9F9ED]/50 hover:scale-105'
+                              : canAfford
+                                ? 'border-[#E6E1D6] bg-white hover:bg-[#FFF8E9] hover:scale-105'
+                                : 'border-[#E6E1D6] bg-[#F5F4F0] opacity-60 cursor-not-allowed',
                       ].join(' ')}
                     >
-                      <div className="w-12 h-12 mx-auto rounded-full bg-[#EEF2FF] flex items-center justify-center text-2xl mb-1.5">
-                        {skin.emoji}
+                      {!owned && (
+                        <div className="absolute top-1.5 right-1.5">
+                          <Lock className="w-3 h-3 text-[#9CA3AF]" />
+                        </div>
+                      )}
+                      <div className="w-12 h-12 mx-auto flex items-center justify-center">
+                        <Mascot skin={skin.id} size={48} />
                       </div>
-                      <div className="font-bold text-xs text-[#1D2445]">
+                      <div className="font-bold text-[10px] text-[#1D2445] mt-1 leading-tight truncate">
                         {i18n.language === 'ar' ? skin.nameAr : skin.nameFr}
                       </div>
-                      <div className="mt-1.5">
+                      <div className="mt-1">
                         {equipped ? (
-                          <span className="inline-flex items-center text-[10px] font-bold text-[#1c5c2e] bg-[#E9F9ED] px-2.5 py-0.5 rounded-full">
-                            {t('child.skinActive')}
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#1c5c2e] bg-[#E9F9ED] px-2 py-0.5 rounded-full">
+                            <Check className="w-2.5 h-2.5" /> {t('child.skinActive')}
                           </span>
                         ) : owned ? (
-                          <span className="inline-flex items-center text-[10px] font-bold text-[#2A46E6] bg-[#EEF2FF] px-2.5 py-0.5 rounded-full">
+                          <span className="inline-flex items-center text-[9px] font-bold text-[#2A46E6] bg-[#EEF2FF] px-2 py-0.5 rounded-full">
                             {t('child.skinChoose')}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#7a5800] bg-[#FFF5D6] px-2.5 py-0.5 rounded-full">
-                            <Coins className="w-3 h-3" /> {skin.cost}
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#7a5800] bg-[#FFF5D6] px-2 py-0.5 rounded-full">
+                            <Coins className="w-2.5 h-2.5" /> {skin.cost}
                           </span>
                         )}
                       </div>
@@ -889,51 +934,49 @@ export const ChildPortalPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* ===== 5. Rejoindre une classe ===== */}
+          <div className="bg-white border border-[#E6E1D6] rounded-[20px] p-6 shadow-[6px_6px_16px_rgba(29,36,69,0.06),-4px_-4px_12px_rgba(255,255,255,0.8)]">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] flex items-center justify-center">
+                <Users className="w-5 h-5 text-[#2A46E6]" />
+              </div>
+              <h3 className="font-display text-lg font-bold text-[#1D2445]">
+                {t('classes.joinClass')}
+              </h3>
+            </div>
+            <p className="text-sm text-[#5D6485] mb-4">
+              {t('classes.joinHint', 'Entre le code donné par ton enseignant pour rejoindre sa classe.')}
+            </p>
+            <form
+              className="flex gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (classCode.trim()) {
+                  setClassJoinMsg(null);
+                  joinClassMut.mutate(classCode.trim());
+                }
+              }}
+            >
+              <Input
+                placeholder={t('classes.joinCode')}
+                value={classCode}
+                onChange={(e) => setClassCode(e.target.value.toUpperCase())}
+                className="flex-1 font-mono tracking-widest text-center text-lg uppercase"
+              />
+              <Button type="submit" disabled={!classCode.trim() || joinClassMut.isPending}>
+                {joinClassMut.isPending ? '...' : t('classes.join')}
+              </Button>
+            </form>
+            {classJoinMsg && (
+              <p className={`text-sm mt-3 font-medium ${classJoinMsg.ok ? 'text-[#1c5c2e]' : 'text-red-500'}`}>
+                {classJoinMsg.text}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ========== MASCOT SHOP MODAL (kept for backward compatibility) ========== */}
-      <Modal open={shopOpen} onClose={() => setShopOpen(false)} title={t('child.shop')}>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between bg-[#EEF2FF] p-3 rounded-xl">
-            <span className="font-semibold text-sm">{t('child.coins')}</span>
-            <Badge tone="warning">
-              <Coins className="w-4 h-4" /> {coins}
-            </Badge>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {MASCOT_SKINS.map((skin) => {
-              const owned = unlockedSkins.includes(skin.id);
-              const equipped = activeSkin === skin.id;
-              return (
-                <button
-                  key={skin.id}
-                  onClick={() => unlockOrEquipSkin(skin.id, skin.cost)}
-                  disabled={!owned && coins < skin.cost}
-                  className={[
-                    'p-4 rounded-2xl border text-center transition cursor-pointer disabled:opacity-50',
-                    equipped
-                      ? 'border-[#2A46E6] bg-[#EEF2FF]'
-                      : 'border-[#E6E1D6] bg-white hover:bg-[#FFF8E9]',
-                  ].join(' ')}
-                >
-                  <div className="text-3xl mb-2">{skin.emoji}</div>
-                  <div className="font-bold text-sm">
-                    {i18n.language === 'ar' ? skin.nameAr : skin.nameFr}
-                  </div>
-                  <div className="text-xs text-[#5D6485] mt-1">
-                    {equipped
-                      ? '✓'
-                      : owned
-                        ? 'Équiper'
-                        : `${skin.cost} 💰`}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 };

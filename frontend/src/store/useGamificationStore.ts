@@ -12,8 +12,14 @@ export interface MascotSkin {
 export const MASCOT_SKINS: MascotSkin[] = [
   { id: 'none', nameFr: 'Classique', nameAr: 'كلاسيكي', cost: 0, emoji: '🦉' },
   { id: 'glasses', nameFr: 'Lunettes Savantes', nameAr: 'نظارات ذكية', cost: 15, emoji: '🤓' },
+  { id: 'bow_tie', nameFr: 'Nœud Papillon', nameAr: 'ربطة عنق', cost: 25, emoji: '🎀' },
   { id: 'crown', nameFr: 'Couronne Royale', nameAr: 'تاج ملكي', cost: 40, emoji: '👑' },
+  { id: 'scarf', nameFr: 'Écharpe Douillette', nameAr: 'وشاح دافئ', cost: 50, emoji: '🧣' },
   { id: 'wizard', nameFr: 'Chapeau Magique', nameAr: 'قبعة سحرية', cost: 60, emoji: '🧙' },
+  { id: 'cape', nameFr: 'Cape de Héros', nameAr: 'عباءة البطل', cost: 80, emoji: '🦸' },
+  { id: 'pirate', nameFr: 'Chapeau Pirate', nameAr: 'قبعة القرصان', cost: 100, emoji: '🏴‍☠️' },
+  { id: 'star', nameFr: 'Étoile Brillante', nameAr: 'نجمة لامعة', cost: 120, emoji: '⭐' },
+  { id: 'astronaut', nameFr: 'Casque Astronaute', nameAr: 'خوذة رائد فضاء', cost: 150, emoji: '🚀' },
 ];
 
 interface GamificationStore {
