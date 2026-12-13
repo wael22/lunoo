@@ -29,6 +29,7 @@ import { usersService } from '@/services/users.service';
 import { geminiService } from '@/services/gemini.service';
 import { sessionsService } from '@/services/sessions.service';
 import { Mascot } from '@/components/common/Mascot';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -332,8 +333,9 @@ export const ChildPortalPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Notification bell + Stat badges */}
+            {/* Lang + Notification bell + Stat badges */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+              <LanguageSwitcher />
               <button
                 onClick={() => setNotifOpen(!notifOpen)}
                 className="relative p-2 rounded-xl hover:bg-[#EEF2FF] text-[#5D6485] cursor-pointer"

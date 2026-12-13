@@ -23,6 +23,7 @@ import { api } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import type { AeshMission, AeshProfile } from '@/types';
 
 type AeshTab = 'dashboard' | 'missions' | 'planning' | 'profil' | 'candidature';
@@ -168,7 +169,10 @@ export const AeshPortalPage: React.FC = () => {
           <h1 className="font-display font-bold text-lg text-[#1D2445]">
             {sidebarItems.find((s) => s.id === tab)?.label}
           </h1>
-          <span className="ml-auto px-3 py-1 rounded-full bg-[#EEF2FF] text-xs font-bold text-[#2A46E6]">AESH</span>
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitcher />
+            <span className="px-3 py-1 rounded-full bg-[#EEF2FF] text-xs font-bold text-[#2A46E6]">AESH</span>
+          </div>
         </header>
 
         <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import confetti from 'canvas-confetti';
@@ -96,6 +96,7 @@ const THEME_CLASSES = {
 
 export const ReaderPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const studentName = user?.nom_enfant || 'Enfant';
@@ -1611,7 +1612,7 @@ export const ReaderPage: React.FC = () => {
       />
 
       {/* Session Bilan Modal */}
-      <Modal open={bilanOpen} onClose={() => setBilanOpen(false)} title={t('reader.bilan.title')}>
+      <Modal open={bilanOpen} onClose={() => { setBilanOpen(false); navigate('/child'); }} title={t('reader.bilan.title')}>
         {bilanData && (
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-3 text-center">
@@ -1631,7 +1632,7 @@ export const ReaderPage: React.FC = () => {
             <div className="p-4 rounded-2xl bg-[#EEF2FF] text-[#1D2445] text-sm font-semibold">
               🤖 {t('reader.bilan.aiFeedback')}: {bilanData.aiMessage}
             </div>
-            <Button className="w-full" onClick={() => setBilanOpen(false)}>
+            <Button className="w-full" onClick={() => { setBilanOpen(false); navigate('/child'); }}>
               {t('app.close')}
             </Button>
           </div>

@@ -23,6 +23,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 import lunooLogo from '@/assets/lunoo-logo.png';
 
@@ -287,6 +288,7 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageSwitcher />
             {adminTab === 'users' ? (
               <Button onClick={openCreate} size="sm">
                 <Plus className="w-4 h-4" />

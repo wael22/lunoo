@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Modal } from '@/components/ui/Modal';
 
 /* ---------- helpers ---------- */
@@ -379,6 +380,7 @@ export const TeacherPortalPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageSwitcher />
             {tab === 'lessons' && (
               <Button onClick={openCreate} size="sm">
                 <Plus className="w-4 h-4" />
