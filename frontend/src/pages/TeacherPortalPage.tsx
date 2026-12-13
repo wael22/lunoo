@@ -202,9 +202,17 @@ export const TeacherPortalPage: React.FC = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher-classes'] }),
   });
 
+  const [followError, setFollowError] = useState('');
+
   const sendFollowMut = useMutation({
     mutationFn: (email: string) => usersService.sendFollowRequest(email),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-follow-requests'] }); qc.invalidateQueries({ queryKey: ['teacher-my-students'] }); setFollowEmail(''); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-follow-requests'] }); qc.invalidateQueries({ queryKey: ['teacher-my-students'] }); setFollowEmail(''); setFollowError(''); },
+    onError: () => setFollowError(t('follow.userNotFound', 'Aucun compte trouvé avec cet email.')),
+  });
+
+  const deleteFollowMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteFollowRequest(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['teacher-follow-requests'] }); qc.invalidateQueries({ queryKey: ['teacher-my-students'] }); },
   });
 
   /* ==================== actions ==================== */
@@ -839,13 +847,13 @@ export const TeacherPortalPage: React.FC = () => {
                 <Card>
                   <CardTitle className="mb-4">{t('follow.sendRequest')}</CardTitle>
                   <form
-                    onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+                    onSubmit={(e) => { e.preventDefault(); setFollowError(''); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
                     className="flex gap-2"
                   >
                     <Input
                       type="email"
                       value={followEmail}
-                      onChange={(e) => setFollowEmail(e.target.value)}
+                      onChange={(e) => { setFollowEmail(e.target.value); setFollowError(''); }}
                       placeholder={t('follow.emailPlaceholder')}
                       className="flex-1"
                     />
@@ -855,6 +863,9 @@ export const TeacherPortalPage: React.FC = () => {
                   </form>
                   {sendFollowMut.isSuccess && (
                     <p className="text-xs text-[#1c5c2e] mt-2 font-semibold">{t('follow.requestSent')}</p>
+                  )}
+                  {followError && (
+                    <p className="text-xs text-[#9e3320] mt-2 font-semibold">{followError}</p>
                   )}
                 </Card>
               </div>
@@ -885,9 +896,15 @@ export const TeacherPortalPage: React.FC = () => {
                     {followData.sent.map((r) => (
                       <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-[#FFF8E9] border border-[#E6E1D6]">
                         <span className="text-sm font-medium text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
-                        <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
-                          {t(`follow.${r.status}`)}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                            {t(`follow.${r.status}`)}
+                          </Badge>
+                          <button onClick={() => deleteFollowMut.mutate(r.id)}
+                            className="w-6 h-6 rounded-full bg-[#FFEDE9] flex items-center justify-center text-[#9e3320] hover:bg-[#ffd8d1] cursor-pointer transition" title="Supprimer">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

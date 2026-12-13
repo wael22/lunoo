@@ -588,6 +588,88 @@ async def respond_follow_request(req_id: int, data: dict, user: dict = Depends(g
     return {"status": "SUCCESS"}
 
 
+@app.delete("/api/follow-requests/{req_id}")
+async def delete_follow_request(req_id: int, user: dict = Depends(get_current_user)):
+    conn = get_db()
+    req = conn.execute("SELECT * FROM follow_requests WHERE id=?", (req_id,)).fetchone()
+    if not req:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Request not found")
+    if req["from_user_id"] != user["id"] and req["to_user_id"] != user["id"] and user["role"] != "admin":
+        conn.close()
+        raise HTTPException(status_code=403, detail="Not authorized")
+    conn.execute("DELETE FROM follow_requests WHERE id=?", (req_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.get("/api/admin/relations")
+async def admin_get_relations(user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT fr.id, fr.from_user_id, fr.to_user_id, fr.relation_type, fr.status, fr.created_at,
+               uf.email as from_email, uf.nom_parent as from_nom_parent, uf.nom_enfant as from_nom_enfant, uf.role as from_role,
+               ut.email as to_email, ut.nom_parent as to_nom_parent, ut.nom_enfant as to_nom_enfant, ut.role as to_role
+        FROM follow_requests fr
+        JOIN users uf ON fr.from_user_id = uf.id
+        JOIN users ut ON fr.to_user_id = ut.id
+        ORDER BY fr.created_at DESC
+    """).fetchall()
+    conn.close()
+    return [
+        {"id": r["id"], "from_user_id": r["from_user_id"], "to_user_id": r["to_user_id"],
+         "relation_type": r["relation_type"], "status": r["status"], "created_at": r["created_at"],
+         "from_email": r["from_email"], "from_name": r["from_nom_parent"] or r["from_nom_enfant"], "from_role": r["from_role"],
+         "to_email": r["to_email"], "to_name": r["to_nom_parent"] or r["to_nom_enfant"], "to_role": r["to_role"]}
+        for r in rows
+    ]
+
+
+@app.post("/api/admin/relations")
+async def admin_create_relation(data: dict, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    from_user = conn.execute("SELECT id FROM users WHERE LOWER(email)=?", (data.get("from_email", "").strip().lower(),)).fetchone()
+    to_user = conn.execute("SELECT id FROM users WHERE LOWER(email)=?", (data.get("to_email", "").strip().lower(),)).fetchone()
+    if not from_user or not to_user:
+        conn.close()
+        raise HTTPException(status_code=404, detail="User not found")
+    relation_type = data.get("relation_type", "parent")
+    status_val = data.get("status", "accepted")
+    try:
+        conn.execute(
+            "INSERT INTO follow_requests (from_user_id, to_user_id, relation_type, status) VALUES (?, ?, ?, ?)",
+            (from_user["id"], to_user["id"], relation_type, status_val),
+        )
+        conn.commit()
+    except Exception:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Relation already exists")
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.put("/api/admin/relations/{rel_id}")
+async def admin_update_relation(rel_id: int, data: dict, user: dict = Depends(require_roles("admin"))):
+    new_status = data.get("status", "")
+    if new_status not in ("pending", "accepted", "rejected"):
+        raise HTTPException(status_code=400, detail="Invalid status")
+    conn = get_db()
+    conn.execute("UPDATE follow_requests SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (new_status, rel_id))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
+@app.delete("/api/admin/relations/{rel_id}")
+async def admin_delete_relation(rel_id: int, user: dict = Depends(require_roles("admin"))):
+    conn = get_db()
+    conn.execute("DELETE FROM follow_requests WHERE id=?", (rel_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "SUCCESS"}
+
+
 @app.get("/api/my-students")
 async def get_my_students(user: dict = Depends(get_current_user)):
     conn = get_db()

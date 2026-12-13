@@ -68,6 +68,28 @@ export const usersService = {
     const { data } = await api.patch(`/api/follow-requests/${id}`, { action });
     return data;
   },
+  async deleteFollowRequest(id: number): Promise<{ status: string }> {
+    const { data } = await api.delete(`/api/follow-requests/${id}`);
+    return data;
+  },
+
+  // Admin relations
+  async getRelations(): Promise<any[]> {
+    const { data } = await api.get('/api/admin/relations');
+    return data;
+  },
+  async createRelation(payload: { from_email: string; to_email: string; relation_type: string; status: string }): Promise<{ status: string }> {
+    const { data } = await api.post('/api/admin/relations', payload);
+    return data;
+  },
+  async updateRelation(id: number, status: string): Promise<{ status: string }> {
+    const { data } = await api.put(`/api/admin/relations/${id}`, { status });
+    return data;
+  },
+  async deleteRelation(id: number): Promise<{ status: string }> {
+    const { data } = await api.delete(`/api/admin/relations/${id}`);
+    return data;
+  },
   async getMyStudents(): Promise<{ id: number; nom_enfant: string; email: string }[]> {
     const { data } = await api.get('/api/my-students');
     return data;

@@ -16,6 +16,7 @@ import {
   Save,
   School,
   Send,
+  Trash2,
   User,
   UserCheck,
   Users,
@@ -113,12 +114,24 @@ export const AeshPortalPage: React.FC = () => {
     enabled: tab === 'eleves' && !!selectedStudent,
   });
 
+  const [followError, setFollowError] = useState('');
+
   const sendFollowMut = useMutation({
     mutationFn: (email: string) => usersService.sendFollowRequest(email),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['aesh-follow-requests'] });
       qc.invalidateQueries({ queryKey: ['aesh-my-students'] });
       setFollowEmail('');
+      setFollowError('');
+    },
+    onError: () => setFollowError(t('follow.userNotFound', 'Aucun compte trouvé avec cet email.')),
+  });
+
+  const deleteFollowMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteFollowRequest(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['aesh-follow-requests'] });
+      qc.invalidateQueries({ queryKey: ['aesh-my-students'] });
     },
   });
 
@@ -381,13 +394,13 @@ export const AeshPortalPage: React.FC = () => {
                 </div>
                 <p className="text-xs text-[#5D6485]">{t('aesh.linkStudentDesc', 'Entrez l\'email du compte enfant pour envoyer une demande de suivi.')}</p>
                 <form
-                  onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+                  onSubmit={(e) => { e.preventDefault(); setFollowError(''); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
                   className="flex gap-2"
                 >
                   <Input
                     type="email"
                     value={followEmail}
-                    onChange={(e) => setFollowEmail(e.target.value)}
+                    onChange={(e) => { setFollowEmail(e.target.value); setFollowError(''); }}
                     placeholder={t('follow.emailPlaceholder', 'Email de l\'élève')}
                     className="flex-1"
                   />
@@ -398,6 +411,9 @@ export const AeshPortalPage: React.FC = () => {
                 {sendFollowMut.isSuccess && (
                   <p className="text-xs text-[#1c5c2e] font-semibold">{t('follow.requestSent', 'Demande envoyée !')}</p>
                 )}
+                {followError && (
+                  <p className="text-xs text-[#9e3320] font-semibold">{followError}</p>
+                )}
 
                 {/* Pending sent requests */}
                 {followData?.sent && followData.sent.length > 0 && (
@@ -406,9 +422,15 @@ export const AeshPortalPage: React.FC = () => {
                     {followData.sent.map((r: any) => (
                       <div key={r.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFF8E9] border border-[#E6E1D6]">
                         <span className="text-sm text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
-                        <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
-                          {r.status === 'accepted' ? 'Acceptée' : r.status === 'rejected' ? 'Refusée' : 'En attente'}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                            {r.status === 'accepted' ? 'Acceptée' : r.status === 'rejected' ? 'Refusée' : 'En attente'}
+                          </Badge>
+                          <button onClick={() => deleteFollowMut.mutate(r.id)}
+                            className="w-6 h-6 rounded-full bg-[#FFEDE9] flex items-center justify-center text-[#9e3320] hover:bg-[#ffd8d1] cursor-pointer transition" title="Supprimer">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

@@ -16,6 +16,7 @@ import {
   Menu,
   ShoppingBag,
   Sparkles,
+  Trash2,
   Trophy,
   Users,
   X,
@@ -141,6 +142,11 @@ export const ChildPortalPage: React.FC = () => {
     onSuccess: () => { refetchFollows(); refetchNotifs(); },
   });
 
+  const deleteFollowMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteFollowRequest(id),
+    onSuccess: () => { refetchFollows(); refetchNotifs(); },
+  });
+
   const markAllReadMut = useMutation({
     mutationFn: () => usersService.markAllNotificationsRead(),
     onSuccess: () => refetchNotifs(),
@@ -158,6 +164,7 @@ export const ChildPortalPage: React.FC = () => {
   });
 
   const pendingFollows = followData?.received?.filter((r) => r.status === 'pending') || [];
+  const acceptedFollows = followData?.received?.filter((r) => r.status === 'accepted') || [];
   const unreadNotifs = notifications.filter((n) => !n.is_read).length;
 
   /* ---- derived ---- */
@@ -448,6 +455,39 @@ export const ChildPortalPage: React.FC = () => {
                         <X className="w-4 h-4" />
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ===== Mes accompagnants (accepted relations) ===== */}
+          {acceptedFollows.length > 0 && (
+            <div className="bg-white border border-[#E6E1D6] rounded-[20px] p-5 shadow-[6px_6px_16px_rgba(29,36,69,0.06)]">
+              <h3 className="font-display text-base font-bold text-[#1D2445] mb-3">
+                {t('follow.myLinks', 'Mes accompagnants')}
+              </h3>
+              <div className="space-y-2">
+                {acceptedFollows.map((r) => (
+                  <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-[#E9F9ED] border border-[#BDEAC7]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[#BDEAC7] flex items-center justify-center text-xs font-bold text-[#1c5c2e]">
+                        {(r.from_name || '?')[0].toUpperCase()}
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-[#1D2445]">{r.from_name || `ID ${r.from_user_id}`}</span>
+                        <span className="text-xs text-[#5D6485] ml-2">
+                          ({r.from_role === 'parent' ? t('auth.roles.parent') : r.from_role === 'aesh' ? 'AESH' : t('auth.roles.teacher')})
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => deleteFollowMut.mutate(r.id)}
+                      className="w-7 h-7 rounded-full bg-[#FFEDE9] flex items-center justify-center text-[#9e3320] hover:bg-[#ffd8d1] cursor-pointer transition"
+                      title={t('follow.removeLink', 'Supprimer le lien')}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>

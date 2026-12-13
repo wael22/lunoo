@@ -454,7 +454,10 @@
     "from": "من",
     "noRequests": "لا توجد طلبات.",
     "requestSent": "تم إرسال الطلب!",
-    "myStudents": "تلاميذي"
+    "userNotFound": "لا يوجد حساب بهذا البريد الإلكتروني.",
+    "myStudents": "تلاميذي",
+    "myLinks": "مرافقيّ",
+    "removeLink": "حذف الرابط"
   },
   "classes": {
     "title": "أقسامي",

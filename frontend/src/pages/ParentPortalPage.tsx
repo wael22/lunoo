@@ -25,6 +25,7 @@ import {
   TrendingUp,
   MessageSquare,
   Send,
+  Trash2,
   UserCheck,
 } from 'lucide-react';
 import { sessionsService } from '@/services/sessions.service';
@@ -146,9 +147,17 @@ export const ParentPortalPage: React.FC = () => {
     queryFn: usersService.getFollowRequests,
   });
 
+  const [followError, setFollowError] = useState('');
+
   const sendFollowMut = useMutation({
     mutationFn: (email: string) => usersService.sendFollowRequest(email),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['parent-follow-requests'] }); qc.invalidateQueries({ queryKey: ['parent-my-students'] }); setFollowEmail(''); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['parent-follow-requests'] }); qc.invalidateQueries({ queryKey: ['parent-my-students'] }); setFollowEmail(''); setFollowError(''); },
+    onError: () => setFollowError(t('follow.userNotFound', 'Aucun compte trouvé avec cet email.')),
+  });
+
+  const deleteFollowMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteFollowRequest(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['parent-follow-requests'] }); qc.invalidateQueries({ queryKey: ['parent-my-students'] }); },
   });
 
   useEffect(() => {
@@ -263,13 +272,13 @@ export const ParentPortalPage: React.FC = () => {
               <h3 className="font-display font-bold text-[#1D2445]">{t('follow.sendRequest')}</h3>
             </div>
             <form
-              onSubmit={(e) => { e.preventDefault(); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
+              onSubmit={(e) => { e.preventDefault(); setFollowError(''); if (followEmail.trim()) sendFollowMut.mutate(followEmail.trim()); }}
               className="flex gap-2"
             >
               <Input
                 type="email"
                 value={followEmail}
-                onChange={(e) => setFollowEmail(e.target.value)}
+                onChange={(e) => { setFollowEmail(e.target.value); setFollowError(''); }}
                 placeholder={t('follow.emailPlaceholder')}
                 className="flex-1"
               />
@@ -280,14 +289,23 @@ export const ParentPortalPage: React.FC = () => {
             {sendFollowMut.isSuccess && (
               <p className="text-xs text-[#1c5c2e] font-semibold">{t('follow.requestSent')}</p>
             )}
+            {followError && (
+              <p className="text-xs text-[#9e3320] font-semibold">{followError}</p>
+            )}
             {followData?.sent && followData.sent.length > 0 && (
               <div className="space-y-1.5 mt-1">
                 {followData.sent.map((r: any) => (
                   <div key={r.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FFF8E9] border border-[#E6E1D6]">
                     <span className="text-sm text-[#1D2445]">{r.to_name || `ID ${r.to_user_id}`}</span>
-                    <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
-                      {t(`follow.${r.status}`)}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={r.status === 'accepted' ? 'success' : r.status === 'rejected' ? 'alert' : 'warning'}>
+                        {t(`follow.${r.status}`)}
+                      </Badge>
+                      <button onClick={() => deleteFollowMut.mutate(r.id)}
+                        className="w-6 h-6 rounded-full bg-[#FFEDE9] flex items-center justify-center text-[#9e3320] hover:bg-[#ffd8d1] cursor-pointer transition" title="Supprimer">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

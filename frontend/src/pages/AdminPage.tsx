@@ -6,6 +6,7 @@ import {
   Briefcase,
   Edit3,
   Key,
+  Link2,
   LogOut,
   Menu,
   Plus,
@@ -29,7 +30,7 @@ import lunooLogo from '@/assets/lunoo-logo.png';
 
 const ROLES: UserRole[] = ['admin', 'teacher', 'parent', 'child', 'aesh'];
 
-type AdminTab = 'users' | 'aesh';
+type AdminTab = 'users' | 'aesh' | 'relations';
 
 const roleBadgeTone: Record<string, 'primary' | 'success' | 'warning' | 'alert'> = {
   admin: 'alert',
@@ -44,6 +45,7 @@ const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dima
 interface AeshUser { id: number; nom_parent: string; nom_enfant: string; email: string; is_active: number; }
 interface AdminMission { id: number; aesh_id: number; eleve: string; ecole: string; type_trouble: string; jour: string; heure_debut: string; heure_fin: string; statut: string; aesh_name?: string; aesh_email?: string; }
 interface AdminCandidature { id: number; aesh_id: number; statut: string; date_soumission: string; date_mise_a_jour: string; aesh_name?: string; aesh_email?: string; }
+interface AdminRelation { id: number; from_user_id: number; to_user_id: number; relation_type: string; status: string; created_at: string; from_email: string; from_name: string; from_role: string; to_email: string; to_name: string; to_role: string; }
 
 export const AdminPage: React.FC = () => {
   const { t } = useTranslation();
@@ -75,6 +77,13 @@ export const AdminPage: React.FC = () => {
   const [editingMission, setEditingMission] = useState<AdminMission | null>(null);
   const [missionForm, setMissionForm] = useState({ aesh_id: 0, eleve: '', ecole: '', type_trouble: '', jours: ['Lundi'] as string[], heure_debut: '08:30', heure_fin: '11:30', statut: 'active' });
   const [deleteMissionConfirm, setDeleteMissionConfirm] = useState<AdminMission | null>(null);
+
+  /* ---- Relations management state ---- */
+  const [relationModal, setRelationModal] = useState(false);
+  const [relationForm, setRelationForm] = useState({ from_email: '', to_email: '', relation_type: 'parent', status: 'accepted' });
+  const [deleteRelConfirm, setDeleteRelConfirm] = useState<AdminRelation | null>(null);
+  const [relSearch, setRelSearch] = useState('');
+  const [relStatusFilter, setRelStatusFilter] = useState<string>('all');
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['admin-users'],
@@ -146,6 +155,35 @@ export const AdminPage: React.FC = () => {
     mutationFn: ({ aesh_id, statut }: { aesh_id: number; statut: string }) =>
       api.patch(`/api/admin/aesh/candidatures/${aesh_id}`, { statut }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-aesh-candidatures'] }),
+  });
+
+  /* ---- Relations queries ---- */
+  const { data: relations = [] } = useQuery<AdminRelation[]>({
+    queryKey: ['admin-relations'],
+    queryFn: usersService.getRelations,
+    enabled: adminTab === 'relations',
+  });
+
+  const createRelationMut = useMutation({
+    mutationFn: (p: typeof relationForm) => usersService.createRelation(p),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-relations'] }); setRelationModal(false); },
+  });
+
+  const updateRelationMut = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) => usersService.updateRelation(id, status),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-relations'] }),
+  });
+
+  const deleteRelationMut = useMutation({
+    mutationFn: (id: number) => usersService.deleteRelation(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-relations'] }); setDeleteRelConfirm(null); },
+  });
+
+  const filteredRelations = relations.filter((r) => {
+    const matchStatus = relStatusFilter === 'all' || r.status === relStatusFilter;
+    const q = relSearch.toLowerCase();
+    const matchSearch = !q || r.from_name?.toLowerCase().includes(q) || r.to_name?.toLowerCase().includes(q) || r.from_email.toLowerCase().includes(q) || r.to_email.toLowerCase().includes(q);
+    return matchStatus && matchSearch;
   });
 
   const openCreateMission = () => {
@@ -252,6 +290,13 @@ export const AdminPage: React.FC = () => {
             <span>{t('admin.accounts')}</span>
           </button>
           <button
+            onClick={() => setAdminTab('relations')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition ${adminTab === 'relations' ? 'bg-[#EEF2FF] text-[#2A46E6]' : 'text-[#5D6485] hover:bg-[#F5F3EE]'}`}
+          >
+            <Link2 className="w-[18px] h-[18px]" />
+            <span>Relations</span>
+          </button>
+          <button
             onClick={() => setAdminTab('aesh')}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition ${adminTab === 'aesh' ? 'bg-[#EEF2FF] text-[#2A46E6]' : 'text-[#5D6485] hover:bg-[#F5F3EE]'}`}
           >
@@ -280,10 +325,10 @@ export const AdminPage: React.FC = () => {
             </button>
             <div>
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1D2445]">
-                {adminTab === 'users' ? t('admin.title') : 'Gestion AESH'}
+                {adminTab === 'users' ? t('admin.title') : adminTab === 'relations' ? 'Relations' : 'Gestion AESH'}
               </h1>
               <p className="text-sm text-[#5D6485] hidden sm:block">
-                {adminTab === 'users' ? t('admin.subtitle') : 'Missions, candidatures et profils AESH'}
+                {adminTab === 'users' ? t('admin.subtitle') : adminTab === 'relations' ? 'Toutes les relations entre élèves et accompagnants' : 'Missions, candidatures et profils AESH'}
               </p>
             </div>
           </div>
@@ -293,6 +338,11 @@ export const AdminPage: React.FC = () => {
               <Button onClick={openCreate} size="sm">
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">{t('admin.newAccount')}</span>
+              </Button>
+            ) : adminTab === 'relations' ? (
+              <Button onClick={() => { setRelationForm({ from_email: '', to_email: '', relation_type: 'parent', status: 'accepted' }); setRelationModal(true); }} size="sm">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Nouvelle relation</span>
               </Button>
             ) : (
               <Button onClick={openCreateMission} size="sm">
@@ -304,6 +354,111 @@ export const AdminPage: React.FC = () => {
         </header>
 
         <div className="flex-1 p-4 sm:p-6 overflow-y-auto bg-[#FFF8E9]">
+          {/* ==================== RELATIONS TAB ==================== */}
+          {adminTab === 'relations' && (
+            <div className="space-y-4">
+              {/* Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#1D2445]">{relations.length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Total</div>
+                </Card>
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#1c5c2e]">{relations.filter(r => r.status === 'accepted').length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Acceptées</div>
+                </Card>
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#FFC629]">{relations.filter(r => r.status === 'pending').length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">En attente</div>
+                </Card>
+                <Card className="!p-4 text-center">
+                  <div className="text-2xl font-extrabold text-[#9e3320]">{relations.filter(r => r.status === 'rejected').length}</div>
+                  <div className="text-xs text-[#5D6485] font-medium">Refusées</div>
+                </Card>
+              </div>
+
+              {/* Search + filter */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-[#5D6485] absolute top-3 start-3.5" />
+                  <Input value={relSearch} onChange={(e) => setRelSearch(e.target.value)} placeholder="Rechercher par nom ou email..." className="ps-10" />
+                </div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {['all', 'pending', 'accepted', 'rejected'].map((s) => (
+                    <button key={s} onClick={() => setRelStatusFilter(s)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${relStatusFilter === s ? 'bg-[#2A46E6] text-white' : 'bg-white text-[#5D6485] border border-[#E6E1D6] hover:bg-[#EEF2FF]'}`}>
+                      {s === 'all' ? 'Tous' : s === 'pending' ? 'En attente' : s === 'accepted' ? 'Acceptées' : 'Refusées'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Relations table */}
+              <Card className="!p-0 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E6E1D6] bg-[#FFF8E9]/50">
+                        <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">De (demandeur)</th>
+                        <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Vers (élève)</th>
+                        <th className="py-3 px-4 text-center text-xs font-bold text-[#5D6485] uppercase tracking-wider">Type</th>
+                        <th className="py-3 px-4 text-center text-xs font-bold text-[#5D6485] uppercase tracking-wider">Statut</th>
+                        <th className="py-3 px-4 text-start text-xs font-bold text-[#5D6485] uppercase tracking-wider">Date</th>
+                        <th className="py-3 px-4 text-end text-xs font-bold text-[#5D6485] uppercase tracking-wider">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredRelations.length === 0 ? (
+                        <tr><td colSpan={6} className="px-4 py-8 text-center text-[#5D6485]">Aucune relation</td></tr>
+                      ) : filteredRelations.map((r) => (
+                        <tr key={r.id} className="border-b border-[#E6E1D6]/50 hover:bg-[#FFF8E9]/30 transition">
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-[#1D2445]">{r.from_name}</div>
+                            <div className="text-xs text-[#5D6485]">{r.from_email}</div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium text-[#1D2445]">{r.to_name}</div>
+                            <div className="text-xs text-[#5D6485]">{r.to_email}</div>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <Badge tone={r.relation_type === 'parent' ? 'warning' : r.relation_type === 'aesh' ? 'primary' : 'success'}>
+                              {r.relation_type === 'parent' ? 'Parent' : r.relation_type === 'teacher' ? 'Enseignant' : 'AESH'}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              r.status === 'accepted' ? 'bg-[#E9F9ED] text-[#1c5c2e]'
+                              : r.status === 'pending' ? 'bg-[#FFF5D6] text-[#7a5800]'
+                              : 'bg-[#FFEDE9] text-[#9e3320]'
+                            }`}>
+                              {r.status === 'accepted' ? 'Acceptée' : r.status === 'pending' ? 'En attente' : 'Refusée'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-[#5D6485] text-xs">
+                            {r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR') : '-'}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center justify-end gap-1">
+                              {(['pending', 'accepted', 'rejected'] as const).map((s) => (
+                                <button key={s} onClick={() => updateRelationMut.mutate({ id: r.id, status: s })} disabled={r.status === s}
+                                  className={`px-2 py-1 rounded-md text-[10px] font-bold transition cursor-pointer ${r.status === s ? 'bg-[#2A46E6] text-white' : 'bg-[#EEF2FF] text-[#5D6485] hover:bg-[#CFD9FF]'}`}>
+                                  {s === 'accepted' ? 'Acc' : s === 'pending' ? 'Att' : 'Ref'}
+                                </button>
+                              ))}
+                              <Button size="icon" variant="ghost" onClick={() => setDeleteRelConfirm(r)} className="h-8 w-8">
+                                <Trash2 className="w-3.5 h-3.5 text-[#FF8E7A]" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </div>
+          )}
+
           {/* ==================== AESH TAB ==================== */}
           {adminTab === 'aesh' && (
             <div className="space-y-6">
@@ -721,6 +876,53 @@ export const AdminPage: React.FC = () => {
             {t('admin.resetPassword')}
           </Button>
         </form>
+      </Modal>
+
+      {/* Create Relation Modal */}
+      <Modal open={relationModal} onClose={() => setRelationModal(false)} title="Nouvelle relation">
+        <form onSubmit={(e) => { e.preventDefault(); createRelationMut.mutate(relationForm); }} className="space-y-4">
+          <Input type="email" value={relationForm.from_email} onChange={(e) => setRelationForm({ ...relationForm, from_email: e.target.value })} placeholder="Email du demandeur (parent, enseignant, AESH)" required />
+          <Input type="email" value={relationForm.to_email} onChange={(e) => setRelationForm({ ...relationForm, to_email: e.target.value })} placeholder="Email de l'élève" required />
+          <div>
+            <label className="text-xs font-bold text-[#5D6485] uppercase tracking-wider mb-1.5 block">Type de relation</label>
+            <div className="flex gap-2">
+              {(['parent', 'teacher', 'aesh'] as const).map((rt) => (
+                <button key={rt} type="button" onClick={() => setRelationForm({ ...relationForm, relation_type: rt })}
+                  className={`flex-1 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${relationForm.relation_type === rt ? 'bg-[#2A46E6] text-white' : 'bg-[#EEF2FF] text-[#5D6485] hover:bg-[#dfe6ff]'}`}>
+                  {rt === 'parent' ? 'Parent' : rt === 'teacher' ? 'Enseignant' : 'AESH'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-bold text-[#5D6485] uppercase tracking-wider mb-1.5 block">Statut</label>
+            <div className="flex gap-2">
+              {(['accepted', 'pending'] as const).map((st) => (
+                <button key={st} type="button" onClick={() => setRelationForm({ ...relationForm, status: st })}
+                  className={`flex-1 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${relationForm.status === st ? 'bg-[#2A46E6] text-white' : 'bg-[#EEF2FF] text-[#5D6485] hover:bg-[#dfe6ff]'}`}>
+                  {st === 'accepted' ? 'Acceptée' : 'En attente'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {createRelationMut.isError && <p className="text-xs text-[#9e3320] font-semibold">Erreur : vérifiez les emails.</p>}
+          <Button type="submit" className="w-full" disabled={createRelationMut.isPending}>Créer la relation</Button>
+        </form>
+      </Modal>
+
+      {/* Delete Relation Confirmation */}
+      <Modal open={!!deleteRelConfirm} onClose={() => setDeleteRelConfirm(null)} title="Supprimer cette relation ?">
+        <div className="space-y-4">
+          <p className="text-sm text-[#5D6485]">
+            Supprimer la relation entre <strong>{deleteRelConfirm?.from_name}</strong> et <strong>{deleteRelConfirm?.to_name}</strong> ?
+          </p>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setDeleteRelConfirm(null)}>Annuler</Button>
+            <Button variant="danger" className="flex-1" onClick={() => deleteRelConfirm && deleteRelationMut.mutate(deleteRelConfirm.id)} disabled={deleteRelationMut.isPending}>
+              Supprimer
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Delete Confirmation */}

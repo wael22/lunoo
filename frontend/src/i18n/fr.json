@@ -454,7 +454,10 @@
     "from": "De",
     "noRequests": "Aucune demande.",
     "requestSent": "Demande envoyée !",
-    "myStudents": "Mes élèves"
+    "userNotFound": "Aucun compte trouvé avec cet email.",
+    "myStudents": "Mes élèves",
+    "myLinks": "Mes accompagnants",
+    "removeLink": "Supprimer le lien"
   },
   "classes": {
     "title": "Mes classes",
