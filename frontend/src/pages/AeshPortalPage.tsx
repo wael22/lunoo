@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -36,9 +37,12 @@ const CANDIDATURE_STEPS = [
 
 export const AeshPortalPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { user, logout } = useAuthStore();
   const displayName = user?.nom_parent || user?.nom_enfant || 'AESH';
+
+  const handleLogout = async () => { await logout(); navigate('/login'); };
 
   const [tab, setTab] = useState<AeshTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -137,7 +141,7 @@ export const AeshPortalPage: React.FC = () => {
                   : 'text-[#5D6485] hover:bg-[#F5F3EE]'
               }`}
             >
-              <Icon className="w-4.5 h-4.5" />
+              <Icon className="w-[18px] h-[18px]" />
               {label}
             </button>
           ))}
@@ -145,11 +149,11 @@ export const AeshPortalPage: React.FC = () => {
 
         <div className="px-3 pb-4">
           <button
-            onClick={logout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 transition"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-[#5D6485] hover:text-[#b84747] hover:bg-[#FFEDE9] transition cursor-pointer"
           >
-            <LogOut className="w-4.5 h-4.5" />
-            {t('app.logout', 'Déconnexion')}
+            <LogOut className="w-[18px] h-[18px]" />
+            {t('nav.logout')}
           </button>
         </div>
       </aside>

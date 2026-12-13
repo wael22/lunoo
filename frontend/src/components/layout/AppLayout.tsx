@@ -28,7 +28,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     navigate('/login');
   };
 
-  const fullLayoutRoutes = ['/aesh', '/reader', '/admin'];
+  const fullLayoutRoutes = ['/aesh', '/reader', '/admin', '/child', '/teacher'];
   const isFullLayout = fullLayoutRoutes.includes(location.pathname);
 
   if (isFullLayout) {

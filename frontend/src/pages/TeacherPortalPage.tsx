@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -11,6 +12,7 @@ import {
   Edit3,
   Eye,
   FolderOpen,
+  LogOut,
   Menu,
   Plus,
   Search,
@@ -24,14 +26,13 @@ import {
 import { lessonsService } from '@/services/lessons.service';
 import { sessionsService } from '@/services/sessions.service';
 import { usersService } from '@/services/users.service';
+import { useAuthStore } from '@/store/useAuthStore';
 import type { Lesson, SessionRecord } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-
-import lunooLogo from '@/assets/lunoo-logo.png';
 
 /* ---------- helpers ---------- */
 
@@ -65,7 +66,11 @@ function progressColor(pct: number): string {
 
 export const TeacherPortalPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const qc = useQueryClient();
+  const { logout } = useAuthStore();
+
+  const handleLogout = async () => { await logout(); navigate('/login'); };
 
   /* --- navigation --- */
   const [tab, setTab] = useState<'lessons' | 'analytics' | 'students' | 'classes'>('analytics');
@@ -310,7 +315,7 @@ export const TeacherPortalPage: React.FC = () => {
   /* ==================== render ==================== */
 
   return (
-    <div className="-mx-4 sm:-mx-6 -mt-6 -mb-24 md:-mb-10 flex min-h-[calc(100vh-4rem)]">
+    <div className="flex min-h-screen">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 bg-[#1D2445]/30 backdrop-blur-xs lg:hidden" onClick={() => setSidebarOpen(false)} />
@@ -322,10 +327,7 @@ export const TeacherPortalPage: React.FC = () => {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-5 pb-2">
-          <img src={lunooLogo} alt="LUNOO" className="h-8 w-auto object-contain" />
-        </div>
-        <div className="px-5 pb-4">
+        <div className="p-5 pb-4">
           <span className="text-[10px] font-bold tracking-widest text-[#5D6485] uppercase">
             {t('teacher.espaceProf')}
           </span>
@@ -351,15 +353,13 @@ export const TeacherPortalPage: React.FC = () => {
         </nav>
 
         <div className="p-4 border-t border-[#E6E1D6]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#2A46E6] to-[#6B5BFF] flex items-center justify-center text-white text-xs font-bold shrink-0">
-              MT
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-[#1D2445] truncate">{t('teacher.teacherName')}</div>
-              <div className="text-xs text-[#5D6485] truncate">{t('teacher.className')}</div>
-            </div>
-          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-[#5D6485] hover:text-[#b84747] hover:bg-[#FFEDE9] transition cursor-pointer"
+          >
+            <LogOut className="w-[18px] h-[18px]" />
+            <span>{t('nav.logout')}</span>
+          </button>
         </div>
       </aside>
 

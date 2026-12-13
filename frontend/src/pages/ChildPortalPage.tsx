@@ -246,7 +246,7 @@ export const ChildPortalPage: React.FC = () => {
   /*  RENDER                                                          */
   /* ================================================================ */
   return (
-    <div className="flex -mx-4 sm:-mx-6 -mt-6 -mb-6 md:-mb-10 min-h-[calc(100vh-4rem)]">
+    <div className="flex min-h-screen">
       {/* ---------- Mobile sidebar backdrop ---------- */}
       {sidebarOpen && (
         <div
